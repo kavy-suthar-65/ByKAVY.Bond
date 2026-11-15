@@ -152,16 +152,7 @@ export default function Shop() {
         </div>
       )}
 
-      <div className="shop-page__layout">
-        <aside className="shop-page__sidebar">
-          <FilterPanel
-            categories={categories}
-            filters={filters}
-            onFilterChange={updateParam}
-            onClearFilters={clearAllFilters}
-          />
-        </aside>
-
+      <div className="shop-page__layout shop-page__layout--fullwidth">
         <div className="shop-page__grid-wrap">
           {loading ? (
             <Skeleton variant="product-grid" count={8} />

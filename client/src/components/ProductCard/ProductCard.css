@@ -198,6 +198,21 @@
 .dawn-product-card__price-row {
   display: flex;
   align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dawn-product-card__price {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111111;
+}
+
+.dawn-product-card__compare-price {
+  font-size: 0.85rem;
+  color: #717171;
+  text-decoration: line-through;
+}
   flex-wrap: nowrap;
   gap: 6px 8px;
   margin: 0 0 0.35rem;

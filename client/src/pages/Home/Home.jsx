@@ -6,6 +6,7 @@ import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import ReviewCarousel from '../../components/ReviewCarousel/ReviewCarousel';
 import FeatureCustomerShowcase from '../../components/FeatureCustomerShowcase/FeatureCustomerShowcase';
+import CategoryShowcase from '../../components/CategoryShowcase/CategoryShowcase';
 import heroVideo from '../../Assets/3a467868e4034f27a828d1c63846ad65.webm';
 import './Home.css';
 
@@ -101,14 +102,18 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 1.5 — View Our Collections (Category Circles) */}
+      <CategoryShowcase />
+
       {/* 2. Featured Collection */}
       <ScrollSection className="section">
         <div className="container">
-          <div className="section__header">
-            <h2 className="section__title">
-              <span className="section__title-dark">Featured</span>{' '}
-              <span className="section__title-accent">Collection</span>
-            </h2>
+          <div className="section__header section__header--gaming-badge">
+            <div className="gaming-title-badge">
+              <span className="badge-slash">/</span>
+              <h2 className="badge-text">FEATURED COLLECTION</h2>
+              <div className="badge-trail-line" />
+            </div>
             <p className="section__subtitle">
               Explore our handpicked curation of seasonal essentials, signature styles, and trendsetting pieces designed for your everyday wardrobe.
             </p>
@@ -128,11 +133,12 @@ export default function Home() {
       {/* 3. New Arrivals */}
       <ScrollSection className="section section--alt">
         <div className="container">
-          <div className="section__header">
-            <h2 className="section__title">
-              <span className="section__title-dark">New</span>{' '}
-              <span className="section__title-accent">Arrivals</span>
-            </h2>
+          <div className="section__header section__header--gaming-badge">
+            <div className="gaming-title-badge">
+              <span className="badge-slash">/</span>
+              <h2 className="badge-text">NEW ARRIVALS</h2>
+              <div className="badge-trail-line" />
+            </div>
             <p className="section__subtitle">
               Stay ahead of the curve with our latest drops, fresh silhouettes, and contemporary designs updated weekly.
             </p>
@@ -152,11 +158,12 @@ export default function Home() {
       {/* 4. Best Sellers */}
       <ScrollSection className="section">
         <div className="container">
-          <div className="section__header">
-            <h2 className="section__title">
-              <span className="section__title-dark">Best</span>{' '}
-              <span className="section__title-accent">Sellers</span>
-            </h2>
+          <div className="section__header section__header--gaming-badge">
+            <div className="gaming-title-badge">
+              <span className="badge-slash">/</span>
+              <h2 className="badge-text">BEST SELLERS</h2>
+              <div className="badge-trail-line" />
+            </div>
             <p className="section__subtitle">
               Explore the most-loved pieces and timeless favorites chosen and highly rated by thousands of satisfied shoppers.
             </p>
@@ -176,11 +183,12 @@ export default function Home() {
       {/* 5. Customer Reviews (UNTOUCHED carousel) */}
       <ScrollSection className="section section--reviews">
         <div className="container">
-          <div className="section__header">
-            <h2 className="section__title">
-              <span className="section__title-dark">Customer</span>{' '}
-              <span className="section__title-accent">Reviews</span>
-            </h2>
+          <div className="section__header section__header--gaming-badge">
+            <div className="gaming-title-badge">
+              <span className="badge-slash">/</span>
+              <h2 className="badge-text">CUSTOMER REVIEWS</h2>
+              <div className="badge-trail-line" />
+            </div>
             <p className="section__subtitle">
               Read genuine experiences and honest feedback from our valued customers who love the quality and comfort of our products.
             </p>

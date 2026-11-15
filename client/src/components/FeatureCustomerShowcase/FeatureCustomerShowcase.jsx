@@ -61,9 +61,13 @@ export default function FeatureCustomerShowcase() {
       aria-label="Feature and Customer Showcase"
     >
       <div className="container">
-        {/* Section Header */}
+        {/* Section Header with Gaming Red-Slash Banner Design */}
         <div className="showcase__header">
-          <h2 className="showcase__title">Feature and Customer Showcase</h2>
+          <div className="gaming-title-badge">
+            <span className="badge-slash">/</span>
+            <h2 className="badge-text">FEATURE AND CUSTOMER SHOWCASE</h2>
+            <div className="badge-trail-line" />
+          </div>
         </div>
 
         {/* Main Showcase Layout */}

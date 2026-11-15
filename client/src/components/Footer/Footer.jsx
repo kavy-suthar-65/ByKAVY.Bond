@@ -80,7 +80,11 @@ export default function Footer() {
         {/* ─── 2. Shop Smarter. Live Better. Trust Section ─── */}
         <div className="footer-trust">
           <div className="footer-trust__header">
-            <h3 className="footer-trust__title">Shop Smarter. Live Better.</h3>
+            <div className="gaming-title-badge gaming-title-badge--center">
+              <span className="badge-slash">/</span>
+              <h3 className="badge-text">SHOP SMARTER. LIVE BETTER.</h3>
+              <div className="badge-trail-line" />
+            </div>
             <p className="footer-trust__subtitle">Your one-stop destination for the latest fashion trends.</p>
           </div>
 
