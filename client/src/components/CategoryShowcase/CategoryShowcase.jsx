@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { getImageUrl } from '../../utils/api';
 import './CategoryShowcase.css';
 
 const CATEGORIES = [
@@ -44,7 +45,7 @@ export default function CategoryShowcase() {
               <div className="cat-showcase__circle-wrap">
                 <div className="cat-showcase__circle">
                   <img
-                    src={cat.image}
+                    src={getImageUrl(cat.image)}
                     alt={cat.name}
                     className="cat-showcase__img"
                     loading="lazy"

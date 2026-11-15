@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../Toast/Toast';
-import { formatPrice, calcDiscount } from '../../utils/api';
+import { formatPrice, calcDiscount, getImageUrl } from '../../utils/api';
 import { useReveal } from '../../hooks/useHooks';
 import './ProductCard.css';
 
@@ -59,7 +59,7 @@ export default function ProductCard({ product, index = 0 }) {
         <div className="dawn-product-card__image-wrap">
           <div className="dawn-product-card__image-container">
             <img
-              src={product.primary_image}
+              src={getImageUrl(product.primary_image)}
               alt={product.title}
               className={`dawn-product-card__img dawn-product-card__img--primary ${
                 isHovered && product.secondary_image ? 'dawn-product-card__img--hidden' : ''
@@ -68,7 +68,7 @@ export default function ProductCard({ product, index = 0 }) {
             />
             {product.secondary_image && (
               <img
-                src={product.secondary_image}
+                src={getImageUrl(product.secondary_image)}
                 alt={`${product.title} alternative`}
                 className={`dawn-product-card__img dawn-product-card__img--secondary ${
                   isHovered ? 'dawn-product-card__img--visible' : ''

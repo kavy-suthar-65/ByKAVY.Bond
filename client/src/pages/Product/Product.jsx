@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { api, formatPrice, calcDiscount } from '../../utils/api';
+import { api, formatPrice, calcDiscount, getImageUrl } from '../../utils/api';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../components/Toast/Toast';
 import ProductCard from '../../components/ProductCard/ProductCard';
@@ -181,7 +181,8 @@ export default function Product() {
           {product.images && product.images.length > 1 && (
             <div className="product-gallery__thumbs-vert">
               {product.images.map((img, idx) => {
-                const imgUrl = typeof img === 'string' ? img : (img?.url || img?.src || '');
+                const rawImgUrl = typeof img === 'string' ? img : (img?.url || img?.src || '');
+                const imgUrl = getImageUrl(rawImgUrl);
                 const imgAlt = typeof img === 'object' && img?.alt_text ? img.alt_text : `${product.title} - View ${idx + 1}`;
                 const key = typeof img === 'object' && img?.id ? img.id : idx;
                 return (
@@ -205,7 +206,7 @@ export default function Product() {
               onMouseLeave={handleMouseLeave}
             >
               <img
-                src={selectedImage || product.primary_image}
+                src={getImageUrl(selectedImage || product.primary_image)}
                 alt={product.title}
                 className="product-gallery__main-img"
               />
@@ -213,7 +214,7 @@ export default function Product() {
                 <div
                   className="product-gallery__zoom-lens"
                   style={{
-                    backgroundImage: `url(${selectedImage || product.primary_image})`,
+                    backgroundImage: `url(${getImageUrl(selectedImage || product.primary_image)})`,
                     backgroundPosition: `${zoomPos.x}% ${zoomPos.y}%`,
                   }}
                 />
