@@ -1,0 +1,54 @@
+.collections-page {
+  min-height: 70vh;
+}
+
+.collections-header {
+  margin-bottom: 2rem;
+}
+
+.collections-subtitle {
+  color: var(--color-text-muted, #64748b);
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.collections-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.collections-tab {
+  padding: 0.55rem 1.25rem;
+  border-radius: 9999px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.collections-tab:hover {
+  border-color: #0f172a;
+  color: #0f172a;
+}
+
+.collections-tab--active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.collections-count {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 1.25rem;
+}
+
+.collections-empty {
+  text-align: center;
+  padding: 4rem 1rem;
+}

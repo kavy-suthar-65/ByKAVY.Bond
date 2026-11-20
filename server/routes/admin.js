@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
+import { invalidateCache } from '../utils/cache.js';
 
 const router = Router();
 
@@ -121,6 +122,8 @@ router.post('/products', async (req, res) => {
       await supabase.from('product_variants').insert(variantRows);
     }
 
+    invalidateCache('products:');
+    invalidateCache('categories:');
     res.json({ message: 'Product created successfully', productId });
   } catch (err) {
     console.error('[Admin] Create product error:', err.message);
@@ -151,6 +154,8 @@ router.put('/products/:id', async (req, res) => {
 
     if (error) throw error;
 
+    invalidateCache('products:');
+    invalidateCache('categories:');
     res.json({ message: 'Product updated successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update product' });
@@ -166,6 +171,8 @@ router.delete('/products/:id', async (req, res) => {
 
     if (error) throw error;
 
+    invalidateCache('products:');
+    invalidateCache('categories:');
     res.json({ message: 'Product deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete product' });
@@ -184,6 +191,8 @@ router.post('/products/bulk-delete', async (req, res) => {
 
     if (error) throw error;
 
+    invalidateCache('products:');
+    invalidateCache('categories:');
     res.json({ message: `${ids.length} products deleted` });
   } catch (err) {
     res.status(500).json({ error: 'Bulk delete failed' });
@@ -362,6 +371,7 @@ router.post('/settings', async (req, res) => {
 
     if (error) throw error;
 
+    invalidateCache('settings:');
     res.json({ message: 'Settings saved successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to save settings' });
@@ -401,6 +411,7 @@ router.put('/pages/:id', async (req, res) => {
 
     if (error) throw error;
 
+    invalidateCache('settings:page:');
     res.json({ message: 'CMS page updated successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update CMS page' });

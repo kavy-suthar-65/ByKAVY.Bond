@@ -7,9 +7,16 @@ import Skeleton from '../../components/Skeleton/Skeleton';
 import './CustomerDashboard.css';
 
 export default function CustomerDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+
+  // Redirect to login if user is not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login?redirect=/account', { replace: true });
+    }
+  }, [user, loading, navigate]);
 
   const [activeTab, setActiveTab] = useState('orders'); // orders | profile | password
   const [orders, setOrders] = useState([]);
@@ -101,6 +108,18 @@ export default function CustomerDashboard() {
     toast.info('Logged out');
     navigate('/login');
   };
+
+  if (loading) {
+    return (
+      <div className="dashboard-page container page-padding">
+        <Skeleton variant="page" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="dashboard-page container">

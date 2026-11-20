@@ -1,10 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import siteLogo from '../../assets/logo.png';
 import './MobileNav.css';
 
 export default function MobileNav({ isOpen, onClose, navLinks }) {
   const location = useLocation();
   const drawerRef = useRef(null);
+  const { user, isAuthenticated } = useAuth();
+
+  const accountLink = isAuthenticated
+    ? (user?.role === 'admin' ? '/kavy-admin-x7' : '/account')
+    : '/login';
+  const accountLabel = isAuthenticated
+    ? (user?.first_name ? `My Account (${user.first_name})` : 'My Account')
+    : 'Sign In / Register';
 
   // Lock body scroll
   useEffect(() => {
@@ -40,9 +50,9 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
       >
         {/* Close Button */}
         <div className="mobile-nav__header">
-          <div className="mobile-nav__logo">
-            <span className="logo-title">ByKAVY<span className="logo-title-accent">.in</span></span>
-          </div>
+          <Link to="/" className="mobile-nav__logo" onClick={onClose}>
+            <img src={siteLogo} alt="ByKAVY.in" className="mobile-logo-img" />
+          </Link>
           <button
             className="mobile-nav__close"
             onClick={onClose}
@@ -76,7 +86,7 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
         {/* Footer */}
         <div className="mobile-nav__footer">
           <Link
-            to="/login"
+            to={accountLink}
             className="mobile-nav__footer-link"
             onClick={onClose}
           >
@@ -84,7 +94,7 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
-            <span>My Account</span>
+            <span>{accountLabel}</span>
           </Link>
 
           <Link

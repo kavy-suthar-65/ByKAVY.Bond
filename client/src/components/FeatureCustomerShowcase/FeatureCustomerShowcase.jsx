@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import heroVideo from '../../Assets/3a467868e4034f27a828d1c63846ad65.webm';
 import mainImg from '../../Assets/showcase/showcase-main.jpg';
@@ -12,13 +12,35 @@ import iconTextiles from '../../Assets/showcase/icon-textiles-exact.png';
 import './FeatureCustomerShowcase.css';
 
 export default function FeatureCustomerShowcase() {
+  const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [activeCard, setActiveCard] = useState(null);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || shouldLoadVideo) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoadVideo(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadVideo]);
 
   const startPlayback = () => {
+    if (!shouldLoadVideo) setShouldLoadVideo(true);
     if (videoRef.current) {
+      if (!videoRef.current.getAttribute('src')) {
+        videoRef.current.setAttribute('src', heroVideo);
+      }
       videoRef.current.play().then(() => {
         setIsPlaying(true);
       }).catch(() => {
@@ -55,6 +77,7 @@ export default function FeatureCustomerShowcase() {
 
   return (
     <section
+      ref={sectionRef}
       className="showcase-section"
       onMouseEnter={startPlayback}
       onMouseLeave={pausePlayback}
@@ -90,11 +113,11 @@ export default function FeatureCustomerShowcase() {
             {/* Video Player */}
             <video
               ref={videoRef}
-              src={heroVideo}
+              src={shouldLoadVideo ? heroVideo : undefined}
               loop
               muted={isMuted}
               playsInline
-              preload="metadata"
+              preload="none"
               className="showcase-featured__video"
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}

@@ -1,25 +1,30 @@
 import { Router } from 'express';
 import { supabase } from '../config/supabase.js';
+import { cached } from '../utils/cache.js';
 
 const router = Router();
+const SETTINGS_TTL = 2 * 60 * 1000; // 2 minutes
 
 // GET /api/settings & /api/settings/public — Public settings (no auth required)
 const getPublicSettings = async (req, res) => {
   try {
-    const { data: settings, error } = await supabase
-      .from('settings')
-      .select('key, value, group_name')
-      .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement']);
+    const grouped = await cached('settings:public', SETTINGS_TTL, async () => {
+      const { data: settings, error } = await supabase
+        .from('settings')
+        .select('key, value, group_name')
+        .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement']);
 
-    if (error) throw error;
+      if (error) throw error;
 
-    // Transform into grouped object
-    const grouped = {};
-    for (const s of (settings || [])) {
-      if (!grouped[s.group_name]) grouped[s.group_name] = {};
-      grouped[s.group_name][s.key] = s.value;
-    }
+      const out = {};
+      for (const s of (settings || [])) {
+        if (!out[s.group_name]) out[s.group_name] = {};
+        out[s.group_name][s.key] = s.value;
+      }
+      return out;
+    });
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ settings: grouped });
   } catch (err) {
     console.error('[Settings] Public error:', err.message);
@@ -33,18 +38,21 @@ router.get('/public', getPublicSettings);
 // GET /api/settings/reviews — Approved reviews for homepage
 router.get('/reviews', async (req, res) => {
   try {
-    const { limit = 8 } = req.query;
+    const limitNum = parseInt(req.query.limit || 8);
+    const reviews = await cached(`settings:reviews:${limitNum}`, SETTINGS_TTL, async () => {
+      const { data, error } = await supabase
+        .from('approved_reviews_view')
+        .select('*')
+        .order('rating', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(limitNum);
 
-    const { data: reviews, error } = await supabase
-      .from('approved_reviews_view')
-      .select('*')
-      .order('rating', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(parseInt(limit));
+      if (error) throw error;
+      return data || [];
+    });
 
-    if (error) throw error;
-
-    res.json({ reviews: reviews || [] });
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json({ reviews });
   } catch (err) {
     console.error('[Settings] Reviews error:', err.message);
     res.status(500).json({ error: 'Failed to fetch reviews' });
@@ -54,17 +62,24 @@ router.get('/reviews', async (req, res) => {
 // GET /api/settings/page/:slug — Get CMS page by slug
 router.get('/page/:slug', async (req, res) => {
   try {
-    const { data: page, error } = await supabase
-      .from('pages')
-      .select('id, title, slug, content, meta_title, meta_description')
-      .eq('slug', req.params.slug)
-      .eq('is_published', true)
-      .single();
+    const { slug } = req.params;
+    const page = await cached(`settings:page:${slug}`, SETTINGS_TTL, async () => {
+      const { data, error } = await supabase
+        .from('pages')
+        .select('id, title, slug, content, meta_title, meta_description')
+        .eq('slug', slug)
+        .eq('is_published', true)
+        .single();
 
-    if (error || !page) {
+      if (error || !data) return null;
+      return data;
+    });
+
+    if (!page) {
       return res.status(404).json({ error: 'Page not found' });
     }
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ page });
   } catch (err) {
     console.error('[Settings] Page error:', err.message);

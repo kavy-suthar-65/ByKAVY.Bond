@@ -111,6 +111,14 @@
   transform: scale(1.02);
 }
 
+.navbar-logo-img {
+  height: 38px;
+  width: auto;
+  max-width: 175px;
+  object-fit: contain;
+  display: block;
+}
+
 .logo-badge {
   display: flex;
   align-items: center;
@@ -346,6 +354,18 @@
   transform: translateY(-2px);
 }
 
+.navbar-account-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 4px rgba(16, 185, 129, 0.6);
+}
+
 .navbar-cart-btn {
   position: relative;
 }
@@ -427,6 +447,18 @@
   justify-content: center;
   flex-shrink: 0;
   color: #000000;
+}
+
+.trust-icon-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+}
+
+.icon-emi .trust-icon-img {
+  width: 25px;
+  height: 22px;
 }
 
 .icon-emi, .icon-upi, .icon-razorpay, .icon-cards {

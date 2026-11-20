@@ -1,14 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useReveal } from '../../hooks/useHooks';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
-import ReviewCarousel from '../../components/ReviewCarousel/ReviewCarousel';
-import FeatureCustomerShowcase from '../../components/FeatureCustomerShowcase/FeatureCustomerShowcase';
 import CategoryShowcase from '../../components/CategoryShowcase/CategoryShowcase';
-import heroVideo from '../../Assets/3a467868e4034f27a828d1c63846ad65.webm';
+import heroVideo from '../../Assets/AU26 video desktop.mp4';
+import bannerMenswear from '../../Assets/banner-menswear.jpg';
+import bannerWomenswear from '../../Assets/banner-womenswear.jpg';
 import './Home.css';
+
+const ReviewCarousel = lazy(() => import('../../components/ReviewCarousel/ReviewCarousel'));
+const FeatureCustomerShowcase = lazy(() => import('../../components/FeatureCustomerShowcase/FeatureCustomerShowcase'));
+
+const HOME_CACHE_KEY = 'kavy_home_cache';
+
+function readHomeCache() {
+  try {
+    const raw = sessionStorage.getItem(HOME_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - (parsed.ts || 0) < 5 * 60 * 1000) {
+      return parsed.data;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
 
 function ScrollSection({ children, className = '', ...props }) {
   const [ref, isRevealed] = useReveal({ threshold: 0.08 });
@@ -23,35 +40,113 @@ function ScrollSection({ children, className = '', ...props }) {
   );
 }
 
-export default function Home() {
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [newArrivals, setNewArrivals] = useState([]);
-  const [bestSellers, setBestSellers] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+const SALE_BANNERS = [
+  { src: bannerMenswear, alt: 'Black Friday Sale - Shop Menswear - Min 30% Off', href: '/shop?gender=men' },
+  { src: bannerWomenswear, alt: 'Black Friday Sale - Shop Womenswear - Min 30% Off', href: '/shop?gender=women' },
+];
+
+function SaleBannerSlider() {
+  const [current, setCurrent] = useState(0);
+  const timerRef = useRef(null);
+
+  const startTimer = () => {
+    timerRef.current = setInterval(() => {
+      setCurrent(prev => (prev + 1) % SALE_BANNERS.length);
+    }, 5000);
+  };
 
   useEffect(() => {
+    startTimer();
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  const goTo = (idx) => {
+    clearInterval(timerRef.current);
+    setCurrent(idx);
+    startTimer();
+  };
+
+  return (
+    <section className="sale-slider-section">
+      <div className="sale-slider-track">
+        {SALE_BANNERS.map((banner, idx) => (
+          <a
+            key={idx}
+            href={banner.href}
+            className={`sale-slide ${idx === current ? 'sale-slide--active' : ''}`}
+            tabIndex={idx === current ? 0 : -1}
+            aria-hidden={idx !== current}
+          >
+            <img src={banner.src} alt={banner.alt} className="sale-slide__img" />
+          </a>
+        ))}
+      </div>
+      <div className="sale-slider-dots">
+        {SALE_BANNERS.map((_, idx) => (
+          <button
+            key={idx}
+            className={`sale-dot ${idx === current ? 'sale-dot--active' : ''}`}
+            onClick={() => goTo(idx)}
+            aria-label={`Banner ${idx + 1}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const initialCache = readHomeCache();
+  const [featuredProducts, setFeaturedProducts] = useState(() => initialCache?.featured || []);
+  const [newArrivals, setNewArrivals] = useState(() => initialCache?.newArrivals || []);
+  const [bestSellers, setBestSellers] = useState(() => initialCache?.bestSellers || []);
+  const [reviews, setReviews] = useState(() => initialCache?.reviews || []);
+  const [loading, setLoading] = useState(() => !initialCache);
+  const [loadHeroVideo, setLoadHeroVideo] = useState(false);
+
+  // Defer heavy hero video until after initial page render & critical API/images settle
+  useEffect(() => {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
+      return;
+    }
+    const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 350));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = schedule(() => setLoadHeroVideo(true), { timeout: 1000 });
+    return () => cancel(id);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     async function loadData() {
       try {
-        const [featRes, newRes, bestRes, revRes] = await Promise.all([
-          api.get('/products/featured?limit=4'),
-          api.get('/products/new-arrivals?limit=4'),
-          api.get('/products/best-sellers?limit=4'),
-          api.get('/settings/reviews?limit=6'),
-        ]);
+        const res = await api.get('/products/home');
+        if (!active) return;
 
-        setFeaturedProducts(featRes.products || []);
-        setNewArrivals(newRes.products || []);
-        setBestSellers(bestRes.products || []);
-        setReviews(revRes.reviews || []);
+        const data = {
+          featured: res.featured || [],
+          newArrivals: res.newArrivals || [],
+          bestSellers: res.bestSellers || [],
+          reviews: res.reviews || [],
+        };
+
+        setFeaturedProducts(data.featured);
+        setNewArrivals(data.newArrivals);
+        setBestSellers(data.bestSellers);
+        setReviews(data.reviews);
+
+        try {
+          sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+        } catch { /* ignore quota */ }
       } catch (err) {
         console.error('Failed to load homepage data:', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadData();
+    return () => { active = false; };
   }, []);
 
   return (
@@ -66,19 +161,21 @@ export default function Home() {
       {/* 1. Full Screen Video Hero Banner (UNTOUCHED) */}
       <section className="hero-banner hero-banner--fullscreen">
         <div className="hero-banner__bg">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            disablePictureInPicture
-            disableRemotePlayback
-            aria-hidden="true"
-            preload="none"
-            className="hero-banner__video"
-          >
-            <source src={heroVideo} type="video/webm" />
-          </video>
+          {loadHeroVideo && (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              disablePictureInPicture
+              disableRemotePlayback
+              aria-hidden="true"
+              preload="metadata"
+              className="hero-banner__video"
+            >
+              <source src={heroVideo} type="video/mp4" />
+            </video>
+          )}
           <div className="hero-banner__overlay" />
         </div>
 
@@ -155,6 +252,9 @@ export default function Home() {
         </div>
       </ScrollSection>
 
+      {/* 3.5 — Sale Banners Slideshow (Black Friday) */}
+      <SaleBannerSlider />
+
       {/* 4. Best Sellers */}
       <ScrollSection className="section">
         <div className="container">
@@ -193,13 +293,17 @@ export default function Home() {
               Read genuine experiences and honest feedback from our valued customers who love the quality and comfort of our products.
             </p>
           </div>
-          <ReviewCarousel reviews={reviews} />
+          <Suspense fallback={<Skeleton variant="product-grid" count={3} />}>
+            <ReviewCarousel reviews={reviews} />
+          </Suspense>
         </div>
       </ScrollSection>
 
       {/* 6. Feature and Customer Showcase */}
       <ScrollSection>
-        <FeatureCustomerShowcase />
+        <Suspense fallback={<div style={{ minHeight: 320 }} />}>
+          <FeatureCustomerShowcase />
+        </Suspense>
       </ScrollSection>
     </div>
   );

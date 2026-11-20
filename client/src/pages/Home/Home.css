@@ -51,6 +51,7 @@
 .hero-banner--fullscreen {
   position: relative;
   width: 100%;
+  background: #0d0d0d;
   height: calc(100vh - var(--header-height));
   height: calc(100dvh - var(--header-height));
   min-height: 550px;
@@ -267,5 +268,80 @@
   .product-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 0.65rem;
+  }
+}
+
+/* ─── Sale Banner Slider Section ─── */
+.sale-slider-section {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.sale-slider-track {
+  position: relative;
+  width: 100%;
+}
+
+.sale-slide {
+  display: none;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.sale-slide--active {
+  display: block;
+  opacity: 1;
+  animation: bannerFadeIn 0.6s ease forwards;
+}
+
+@keyframes bannerFadeIn {
+  from { opacity: 0; transform: scale(1.01); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.sale-slide__img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  image-rendering: auto;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Dots */
+.sale-slider-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.sale-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.sale-dot--active {
+  background: #fff;
+  transform: scale(1.3);
+}
+
+@media (max-width: 768px) {
+  .sale-slide__img {
+    width: 100%;
+    height: auto;
   }
 }

@@ -100,13 +100,35 @@ export default function Checkout() {
     e.preventDefault();
     setError('');
 
-    if (!email || !name || !phone) {
-      setError('Please fill in all contact information');
+    if (!email || !email.includes('@')) {
+      setError('Please provide a valid Gmail or Email address');
       return;
     }
 
-    if (!addressLine1 || !city || !postalCode) {
-      setError('Please fill in complete shipping address');
+    if (!name || name.trim().length < 2) {
+      setError('Please enter your full name (minimum 2 characters)');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile or WhatsApp phone number');
+      return;
+    }
+
+    if (!addressLine1 || addressLine1.trim().length < 4) {
+      setError('Please enter your complete address (House/Flat No., Building, Street)');
+      return;
+    }
+
+    if (!city || city.trim().length < 2) {
+      setError('Please enter your City or Town');
+      return;
+    }
+
+    const cleanPostal = postalCode.replace(/\D/g, '');
+    if (!cleanPostal || cleanPostal.length !== 6) {
+      setError('Please enter a valid 6-digit Indian PIN code');
       return;
     }
 
@@ -198,14 +220,22 @@ export default function Checkout() {
     <div className="checkout-page container">
       {/* Header */}
       <div className="checkout-header">
-        <Link to="/" className="checkout-logo" aria-label="ByKAVY.in">
-          <span className="checkout-logo__text">
-            <span className="logo-by">By</span>
-            <span className="logo-brand">KAVY</span>
-            <span className="logo-tld">.in</span>
-          </span>
-        </Link>
-        <span className="checkout-badge">Secure 256-bit Encrypted Checkout</span>
+        <div className="checkout-header__title-wrap">
+          <h1 className="checkout-page-title">Checkout</h1>
+          <Link to="/shop" className="checkout-back-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>Continue Shopping</span>
+          </Link>
+        </div>
+        <div className="checkout-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>Secure 256-bit Encrypted Checkout</span>
+        </div>
       </div>
 
       {error && <div className="auth-error animate-fade-down">{error}</div>}
@@ -213,13 +243,31 @@ export default function Checkout() {
       <form onSubmit={handleSubmitOrder} className="checkout-layout">
         {/* Left Column: Information Forms */}
         <div className="checkout-form-column">
-          {/* Section 1: Customer Contact */}
+          {/* Section 1: Customer Contact & Account */}
           <section className="checkout-section">
-            <h2 className="checkout-section__title">1. Contact Information</h2>
-            {!user && (
-              <p className="checkout-login-hint">
-                Already have an account? <Link to="/login">Sign in</Link> for faster checkout.
-              </p>
+            <h2 className="checkout-section__title">1. Account &amp; Customer Details</h2>
+            {user ? (
+              <div className="checkout-account-banner checkout-account-banner--verified">
+                <span className="checkout-banner-icon">✓</span>
+                <div className="checkout-banner-text">
+                  <strong>Logged in as {user.email}</strong>
+                  <span>Your order confirmation &amp; live tracking will be linked to your account.</span>
+                </div>
+              </div>
+            ) : (
+              <div className="checkout-account-banner">
+                <span className="checkout-banner-icon">👤</span>
+                <div className="checkout-banner-text">
+                  <strong>Guest Checkout</strong>
+                  <span>
+                    Provide your details below to place order, or{' '}
+                    <Link to="/login?redirect=/checkout" className="checkout-signin-link">
+                      Sign in with Gmail
+                    </Link>{' '}
+                    for 1-click checkout.
+                  </span>
+                </div>
+              </div>
             )}
 
             <div className="checkout-form-grid">

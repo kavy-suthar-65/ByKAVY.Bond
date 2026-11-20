@@ -1,9 +1,74 @@
+/* ═══════════════════════════════════════════════════════════
+   SHOPIFY-STYLE ADMIN — CMS / Pages
+   ═══════════════════════════════════════════════════════════ */
+
 .admin-cms-layout {
   display: grid;
   grid-template-columns: 220px 1fr;
-  gap: var(--space-lg);
+  gap: 16px;
   align-items: start;
 }
+
+.admin-cms-sidebar {
+  background: #fff;
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius);
+  overflow: hidden;
+}
+
+.admin-cms-list { display: flex; flex-direction: column; }
+
+.admin-cms-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sp-border);
+  transition: background 150ms ease;
+  cursor: pointer;
+}
+.admin-cms-item:last-child { border-bottom: none; }
+.admin-cms-item:hover { background: var(--sp-content-bg); }
+.admin-cms-item--active { background: var(--sp-text); color: #fff; }
+.admin-cms-item__title { font-size: 13px; font-weight: 600; }
+.admin-cms-item__slug { font-size: 11px; opacity: 0.5; }
+
+.admin-cms-editor {
+  background: #fff;
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius);
+  padding: 20px;
+}
+.admin-cms-editor__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-cms-editor__title { font-size: 16px; font-weight: 700; color: var(--sp-text); }
+.admin-cms-editor__actions { display: flex; gap: 6px; }
+
+.admin-cms-textarea {
+  font-family: 'SF Mono', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.admin-cms-preview {
+  padding: 20px;
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius-sm);
+  background: var(--sp-content-bg);
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  .admin-cms-layout { grid-template-columns: 1fr; }
+}
+
 
 .admin-cms-sidebar {
   background: var(--color-background);

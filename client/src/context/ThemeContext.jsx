@@ -19,22 +19,40 @@ const DEFAULT_THEME = {
   color_danger: '#C1121F',
 };
 
+const SETTINGS_CACHE_KEY = 'kavy_public_settings';
+
+function readCachedSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function ThemeProvider({ children }) {
-  const [settings, setSettings] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState(readCachedSettings);
+  const [loading, setLoading] = useState(() => Object.keys(readCachedSettings()).length === 0);
 
   useEffect(() => {
+    if (settings?.theme) {
+      applyTheme(settings.theme);
+    }
     loadSettings();
   }, []);
 
   async function loadSettings() {
     try {
       const data = await api.get('/settings/public');
-      setSettings(data.settings);
+      if (data?.settings) {
+        setSettings(data.settings);
+        try {
+          localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data.settings));
+        } catch { /* ignore quota */ }
 
-      // Apply theme tokens to CSS custom properties
-      if (data.settings.theme) {
-        applyTheme(data.settings.theme);
+        if (data.settings.theme) {
+          applyTheme(data.settings.theme);
+        }
       }
     } catch (err) {
       console.error('Failed to load settings:', err);

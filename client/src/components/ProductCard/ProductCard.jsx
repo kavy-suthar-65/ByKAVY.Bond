@@ -14,10 +14,19 @@ export default function ProductCard({ product, index = 0 }) {
   const toast = useToast();
   const [ref, isRevealed] = useReveal();
   const [isHovered, setIsHovered] = useState(false);
+  const [hasHovered, setHasHovered] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
 
   const isOutOfStock = product?.stock <= 0;
   const discountPercent = calcDiscount(product?.price, product?.compare_at_price);
+  const isBestseller = Boolean(
+    product?.is_bestseller ||
+    product?.is_featured ||
+    (product?.tags && (
+      product.tags.toLowerCase().includes('bestseller') ||
+      product.tags.toLowerCase().includes('best-seller')
+    ))
+  );
 
   const handleQuickAdd = async (e) => {
     e.preventDefault();
@@ -51,7 +60,10 @@ export default function ProductCard({ product, index = 0 }) {
       ref={ref}
       className={`dawn-product-card product-card ${isRevealed ? 'revealed' : ''}`}
       style={{ animationDelay: `${(index % 8) * 60}ms` }}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={() => {
+        setIsHovered(true);
+        if (!hasHovered) setHasHovered(true);
+      }}
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link to={`/product/${product.slug}`} className="dawn-product-card__link">
@@ -65,21 +77,25 @@ export default function ProductCard({ product, index = 0 }) {
                 isHovered && product.secondary_image ? 'dawn-product-card__img--hidden' : ''
               }`}
               loading="lazy"
+              decoding="async"
             />
-            {product.secondary_image && (
+            {hasHovered && product.secondary_image && (
               <img
                 src={getImageUrl(product.secondary_image)}
                 alt={`${product.title} alternative`}
                 className={`dawn-product-card__img dawn-product-card__img--secondary ${
                   isHovered ? 'dawn-product-card__img--visible' : ''
                 }`}
-                loading="lazy"
+                decoding="async"
               />
             )}
           </div>
 
-          {/* Badges: Sale & Out of Stock */}
+          {/* Badges: Bestseller, Sale & Out of Stock */}
           <div className="dawn-product-card__badges">
+            {isBestseller && (
+              <span className="dawn-badge dawn-badge--bestseller">★ Bestseller</span>
+            )}
             {discountPercent > 0 && (
               <span className="dawn-badge dawn-badge--sale">-{discountPercent}%</span>
             )}

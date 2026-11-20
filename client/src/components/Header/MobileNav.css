@@ -29,6 +29,20 @@
   border-bottom: 1px solid #f3f4f6;
 }
 
+.mobile-nav__logo {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.mobile-logo-img {
+  height: 32px;
+  width: auto;
+  max-width: 150px;
+  object-fit: contain;
+  display: block;
+}
+
 .mobile-nav__logo .logo-title {
   font-size: 1.35rem;
   font-weight: 900;

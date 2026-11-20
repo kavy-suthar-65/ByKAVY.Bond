@@ -29,6 +29,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    host: true,
+    allowedHosts: true,
     watch: {
       ignored: ['**/*.webm', '**/*.mp4', '**/*.png', '**/*.jpg', '**/*.jpeg', '**/Assets/**'],
     },

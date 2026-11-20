@@ -4,6 +4,7 @@ import Skeleton from './components/Skeleton/Skeleton';
 // Public Lazy-loaded pages
 const Home = lazy(() => import('./pages/Home/Home'));
 const Shop = lazy(() => import('./pages/Shop/Shop'));
+const Collections = lazy(() => import('./pages/Collections/Collections'));
 const Product = lazy(() => import('./pages/Product/Product'));
 const Login = lazy(() => import('./pages/Login/Login'));
 const Register = lazy(() => import('./pages/Register/Register'));
@@ -55,6 +56,14 @@ const routes = [
     element: (
       <Suspense fallback={<PageLoader />}>
         <Shop />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/collections',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <Collections />
       </Suspense>
     ),
   },
@@ -111,6 +120,30 @@ const routes = [
     element: (
       <Suspense fallback={<PageLoader />}>
         <StaticPage forcedSlug="shipping-policy" />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/help-center',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <StaticPage forcedSlug="faqs" />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/faqs',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <StaticPage forcedSlug="faqs" />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/return-refund',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <StaticPage forcedSlug="refund-policy" />
       </Suspense>
     ),
   },

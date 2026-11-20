@@ -6,6 +6,54 @@ import { useTheme } from '../../context/ThemeContext';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import './StaticPage.css';
 
+const POLICY_TABS = [
+  { slug: 'shipping-policy', label: 'Shipping Policy', icon: '🚚' },
+  { slug: 'refund-policy', label: 'Return & Refund', icon: '🔄' },
+  { slug: 'privacy-policy', label: 'Privacy Policy', icon: '🔒' },
+  { slug: 'terms-and-conditions', label: 'Terms & Conditions', icon: '📜' },
+  { slug: 'faqs', label: 'Help Center', icon: '❓' },
+  { slug: 'contact', label: 'Contact Us', icon: '💬' },
+];
+
+const PAGE_HIGHLIGHTS = {
+  'shipping-policy': [
+    { icon: '⚡', title: '24–48h Dispatch', desc: 'Fast warehouse dispatch from Surat' },
+    { icon: '🚀', title: 'Free Shipping', desc: '100% Free delivery on prepaid orders' },
+    { icon: '📍', title: '2–4 Days Metro', desc: 'Express courier delivery across India' },
+    { icon: '📦', title: 'Live Tracking', desc: 'Real-time WhatsApp & SMS updates' },
+  ],
+  'refund-policy': [
+    { icon: '🔄', title: '7-Day Return Window', desc: 'Easy size exchange & return requests' },
+    { icon: '🚪', title: 'Doorstep Pickup', desc: 'Reverse pickup from your home' },
+    { icon: '💸', title: '2–4 Days Refund', desc: 'Direct refund to UPI or Bank Account' },
+    { icon: '🛡️', title: '100% Assured', desc: 'Safe resolution for any damaged items' },
+  ],
+  'privacy-policy': [
+    { icon: '🔐', title: '256-Bit SSL', desc: 'Enterprise-grade encryption for all data' },
+    { icon: '🚫', title: 'Zero Data Selling', desc: 'Your personal information is never sold' },
+    { icon: '💳', title: 'RBI & PCI-DSS', desc: 'Secure payment gateways (Razorpay)' },
+    { icon: '⚖️', title: 'IT Act 2000 Compliant', desc: 'Full compliance with Indian digital laws' },
+  ],
+  'terms-and-conditions': [
+    { icon: '🇮🇳', title: 'Surat Jurisdiction', desc: 'Governed by the laws of Gujarat, India' },
+    { icon: '🏷️', title: 'All Taxes Included', desc: 'Transparent INR pricing with zero hidden fees' },
+    { icon: '👗', title: 'Authentic Quality', desc: 'Genuine fabrics quality-checked in Surat' },
+    { icon: '🤝', title: 'Fair Resolution', desc: 'Dedicated customer support for any dispute' },
+  ],
+  'faqs': [
+    { icon: '💬', title: 'WhatsApp Help', desc: 'Instant reply within minutes on WhatsApp' },
+    { icon: '📦', title: 'One-Click Tracking', desc: 'Check real-time status of your order' },
+    { icon: '🔄', title: 'Size Exchanges', desc: 'Free size swaps if it does not fit' },
+    { icon: '🕐', title: '10 AM – 7 PM IST', desc: 'Active customer support Monday to Saturday' },
+  ],
+  'help-center': [
+    { icon: '💬', title: 'WhatsApp Help', desc: 'Instant reply within minutes on WhatsApp' },
+    { icon: '📦', title: 'One-Click Tracking', desc: 'Check real-time status of your order' },
+    { icon: '🔄', title: 'Size Exchanges', desc: 'Free size swaps if it does not fit' },
+    { icon: '🕐', title: '10 AM – 7 PM IST', desc: 'Active customer support Monday to Saturday' },
+  ],
+};
+
 const CONTACT_FAQS = [
   {
     q: 'How can I track my recent order?',
@@ -55,7 +103,8 @@ export default function StaticPage({ forcedSlug }) {
     async function loadPage() {
       setLoading(true);
       try {
-        const data = await api.get(`/settings/page/${slug}`);
+        const querySlug = (slug === 'help-center' || slug === 'help') ? 'faqs' : slug;
+        const data = await api.get(`/settings/page/${querySlug}`);
         setPage(data.page);
       } catch (err) {
         console.error('Failed to load page:', err);
@@ -97,6 +146,17 @@ export default function StaticPage({ forcedSlug }) {
   };
 
   const isContactPage = slug === 'contact' || slug === 'contact-us';
+  const cleanTitle = page?.title
+    ? page.title.replace(/\s*—\s*ByKAVY\.in/i, '').replace(/\s*-\s*ByKAVY\.in/i, '')
+    : '';
+
+  const processContent = (html) => {
+    if (!html) return '';
+    // Strip duplicate H1 since header already renders the clean title
+    return html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, '');
+  };
+
+  const currentHighlights = PAGE_HIGHLIGHTS[slug] || (slug === 'help-center' ? PAGE_HIGHLIGHTS['faqs'] : null);
 
   if (loading) {
     return (
@@ -125,10 +185,31 @@ export default function StaticPage({ forcedSlug }) {
         <nav className="static-page__breadcrumb" aria-label="Breadcrumb">
           <Link to="/">Home</Link>
           <span className="breadcrumb__sep">/</span>
-          <span>Information</span>
+          <span>Help &amp; Legal</span>
           <span className="breadcrumb__sep">/</span>
-          <span className="breadcrumb__current">{page.title}</span>
+          <span className="breadcrumb__current">{cleanTitle}</span>
         </nav>
+
+        {/* Page Switcher Tabs */}
+        <div className="policy-tabs-bar" role="tablist">
+          {POLICY_TABS.map((tab) => {
+            const isActive =
+              slug === tab.slug ||
+              ((tab.slug === 'faqs' || tab.slug === 'help-center') && (slug === 'faqs' || slug === 'help-center')) ||
+              (tab.slug === 'contact' && isContactPage);
+            const targetLink = tab.slug === 'contact' ? '/contact' : `/page/${tab.slug}`;
+            return (
+              <Link
+                key={tab.slug}
+                to={targetLink}
+                className={`policy-tab-item ${isActive ? 'policy-tab-item--active' : ''}`}
+              >
+                <span className="policy-tab-icon">{tab.icon}</span>
+                <span className="policy-tab-label">{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
 
         {/* Page Header */}
         <header className="static-page__header">
@@ -136,10 +217,10 @@ export default function StaticPage({ forcedSlug }) {
             <span className="static-page__badge">
               {isContactPage ? 'Customer Care & Support' : 'Official Legal Policy'}
             </span>
-            <span className="static-page__domain">ByKAVY.in</span>
+            <span className="static-page__domain">ByKAVY.in • Verified Store</span>
           </div>
 
-          <h1 className="static-page__title">{page.title}</h1>
+          <h1 className="static-page__title">{cleanTitle}</h1>
 
           <div className="static-page__actions">
             <button
@@ -169,6 +250,21 @@ export default function StaticPage({ forcedSlug }) {
             </button>
           </div>
         </header>
+
+        {/* Highlight Cards Row */}
+        {currentHighlights && currentHighlights.length > 0 && (
+          <div className="policy-highlights-grid">
+            {currentHighlights.map((h, i) => (
+              <div key={i} className="policy-highlight-card">
+                <span className="policy-highlight-icon">{h.icon}</span>
+                <div className="policy-highlight-text">
+                  <h4 className="policy-highlight-title">{h.title}</h4>
+                  <p className="policy-highlight-desc">{h.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* ─── CONTACT US SPECIALIZED LAYOUT ─────────────────── */}
         {isContactPage ? (
@@ -408,7 +504,7 @@ export default function StaticPage({ forcedSlug }) {
             <article className="policy-article">
               <div
                 className="static-page__content policy-body"
-                dangerouslySetInnerHTML={{ __html: page.content }}
+                dangerouslySetInnerHTML={{ __html: processContent(page.content) }}
               />
             </article>
 

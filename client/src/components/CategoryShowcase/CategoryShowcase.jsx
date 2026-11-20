@@ -49,6 +49,7 @@ export default function CategoryShowcase() {
                     alt={cat.name}
                     className="cat-showcase__img"
                     loading="lazy"
+                    decoding="async"
                     draggable="false"
                   />
                 </div>

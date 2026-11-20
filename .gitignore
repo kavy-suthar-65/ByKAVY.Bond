@@ -21,3 +21,4 @@ storage/temp/*
 storage/backups/*
 !storage/**/.gitkeep
 *.log
+/AU26 video desktop.mp4

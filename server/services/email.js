@@ -1,0 +1,196 @@
+import nodemailer from 'nodemailer';
+
+// In-memory OTP storage: email -> { otp, expiresAt, attempts }
+const otpStore = new Map();
+
+/**
+ * Configure email transporter
+ * Supports Gmail or any standard SMTP service.
+ */
+function getTransporter() {
+  const user = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+
+  if (!user || !pass) {
+    return null;
+  }
+
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT) || 465;
+  const secure = port === 465;
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+  });
+}
+
+/**
+ * Generate a secure 6-digit numeric OTP and store it with 10-min expiration
+ */
+export function generateAndStoreOtp(email) {
+  const normalizedEmail = email.toLowerCase().trim();
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+  otpStore.set(normalizedEmail, {
+    otp,
+    expiresAt,
+    attempts: 0,
+  });
+
+  return otp;
+}
+
+/**
+ * Verify provided OTP against stored record
+ */
+export function verifyOtp(email, enteredOtp) {
+  const normalizedEmail = email.toLowerCase().trim();
+  const record = otpStore.get(normalizedEmail);
+
+  if (!record) {
+    return { valid: false, message: 'No OTP requested for this email or OTP expired.' };
+  }
+
+  if (Date.now() > record.expiresAt) {
+    otpStore.delete(normalizedEmail);
+    return { valid: false, message: 'OTP has expired. Please request a new one.' };
+  }
+
+  if (record.attempts >= 5) {
+    otpStore.delete(normalizedEmail);
+    return { valid: false, message: 'Too many incorrect attempts. Please request a new OTP.' };
+  }
+
+  if (record.otp !== enteredOtp.toString().trim()) {
+    record.attempts += 1;
+    return { valid: false, message: 'Invalid OTP code. Please enter the correct 6-digit code.' };
+  }
+
+  // OTP verified successfully -> clear it
+  otpStore.delete(normalizedEmail);
+  return { valid: true };
+}
+
+/**
+ * Send OTP Email to user with Luxury ByKAVY branded template
+ */
+export async function sendOtpEmail({ to, otp, type = 'login' }) {
+  const normalizedEmail = to.toLowerCase().trim();
+  const transporter = getTransporter();
+
+  const title = type === 'register' ? 'Verify Your Account' : 'Your Login Security Code';
+  const subtitle =
+    type === 'register'
+      ? 'Welcome to ByKAVY. Please verify your Gmail address to complete your registration.'
+      : 'Use the one-time verification code below to securely sign in to your ByKAVY account.';
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${title}</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; padding: 40px 15px;">
+        <tr>
+          <td align="center">
+            <table width="100%" max-width="520" cellpadding="0" cellspacing="0" style="max-width: 520px; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+              
+              <!-- Header -->
+              <tr>
+                <td align="center" style="background-color: #000000; padding: 32px 24px; border-bottom: 3px solid #f97316;">
+                  <h1 style="margin: 0; color: #ffffff; font-size: 26px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase;">
+                    BYKAVY
+                  </h1>
+                  <p style="margin: 6px 0 0; color: #94a3b8; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">
+                    Official Security Verification
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Body -->
+              <tr>
+                <td style="padding: 36px 32px 28px;">
+                  <h2 style="margin: 0 0 12px; color: #0f172a; font-size: 20px; font-weight: 700; text-align: center;">
+                    ${title}
+                  </h2>
+                  <p style="margin: 0 0 24px; color: #64748b; font-size: 14px; line-height: 1.6; text-align: center;">
+                    ${subtitle}
+                  </p>
+
+                  <!-- OTP Box -->
+                  <div style="background: linear-gradient(135deg, #0f172a, #1e293b); border-radius: 12px; padding: 22px; text-align: center; margin: 28px 0; border: 1px solid #334155;">
+                    <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #94a3b8; margin-bottom: 8px;">
+                      Your One-Time Password
+                    </span>
+                    <span style="display: inline-block; font-size: 36px; font-weight: 800; letter-spacing: 0.3em; color: #ffffff; font-family: 'Courier New', monospace; padding-left: 0.3em;">
+                      ${otp}
+                    </span>
+                  </div>
+
+                  <!-- Validity Notice -->
+                  <div style="background-color: #fff7ed; border-left: 3px solid #f97316; border-radius: 6px; padding: 12px 16px; margin-bottom: 24px;">
+                    <p style="margin: 0; font-size: 12.5px; color: #9a3412; line-height: 1.5;">
+                      ⏰ <strong>Valid for 10 minutes.</strong> Never share this OTP with anyone, including ByKAVY representatives.
+                    </p>
+                  </div>
+
+                  <p style="margin: 0; color: #94a3b8; font-size: 12px; line-height: 1.5; text-align: center;">
+                    If you did not request this verification code, you can safely ignore this email. Someone may have typed your email address by mistake.
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Footer -->
+              <tr>
+                <td style="background-color: #f8fafc; padding: 20px 24px; border-top: 1px solid #f1f5f9; text-align: center;">
+                  <p style="margin: 0 0 4px; color: #64748b; font-size: 11.5px; font-weight: 600;">
+                    ByKAVY.in — Luxury Fashion from Surat
+                  </p>
+                  <p style="margin: 0; color: #94a3b8; font-size: 11px;">
+                    Textile Hub, Surat, Gujarat, India - 395006
+                  </p>
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  if (transporter) {
+    try {
+      const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+      await transporter.sendMail({
+        from: `"ByKAVY Security" <${fromEmail}>`,
+        to: normalizedEmail,
+        subject: `[${otp}] Your ByKAVY Verification Code`,
+        html: htmlContent,
+      });
+      console.log(`[Email Service] Live OTP email successfully sent to ${normalizedEmail}`);
+      return { success: true, live: true };
+    } catch (err) {
+      console.error('[Email Service] Failed to send live email via SMTP:', err.message);
+      // Fallback to simulated delivery log below
+    }
+  }
+
+  // If SMTP is not yet configured or fails, log prominently to terminal console
+  console.log('\n════════════════════════════════════════════════════════════');
+  console.log(`🔐 [BYKAVY OTP VERIFICATION]`);
+  console.log(`📧 Target Gmail / Email : ${normalizedEmail}`);
+  console.log(`🔑 6-Digit OTP Code     : ${otp}`);
+  console.log(`⏳ Expiration           : 10 minutes`);
+  console.log('════════════════════════════════════════════════════════════\n');
+
+  return { success: true, live: false, simulatedOtp: otp };
+}

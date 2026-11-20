@@ -1,58 +1,120 @@
 // ─── API Client for Express Backend ─────────────────────────────
-const API_BASE = (import.meta.env.VITE_API_URL || 'https://bykavy-in.onrender.com') + '/api';
-export const ASSET_SERVER_URL = import.meta.env.VITE_API_URL || 'https://bykavy-in.onrender.com';
+const API_BASE = (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '') + '/api';
+export const ASSET_SERVER_URL = import.meta.env.VITE_API_URL || '';
 
 export function getImageUrl(path) {
   if (!path) return '';
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
-  return `${ASSET_SERVER_URL}${path.startsWith('/') ? path : '/' + path}`;
+  const base = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '';
+  return `${base}${path.startsWith('/') ? path : '/' + path}`;
+}
+
+const GET_CACHE = new Map();
+const IN_FLIGHT = new Map();
+const CLIENT_CACHE_TTL = 45 * 1000;
+
+function isCacheableGet(endpoint, options) {
+  if (options.noCache) return false;
+  if (options.method && options.method !== 'GET') return false;
+  return !endpoint.startsWith('/admin') && !endpoint.startsWith('/auth') && !endpoint.startsWith('/orders') && !endpoint.startsWith('/payments');
+}
+
+export function clearApiCache(prefix = '') {
+  if (!prefix) {
+    GET_CACHE.clear();
+    return;
+  }
+  for (const key of GET_CACHE.keys()) {
+    if (key.startsWith(prefix)) GET_CACHE.delete(key);
+  }
 }
 
 async function request(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = cleanEndpoint.startsWith('/api') ? cleanEndpoint : `${API_BASE}${cleanEndpoint}`;
+  const method = (options.method || 'GET').toUpperCase();
 
-  const headers = { ...options.headers };
-  const token = localStorage.getItem('kavy_token');
-  if (token && !headers['Authorization']) {
-    headers['Authorization'] = `Bearer ${token}`;
+  if (method === 'GET' && isCacheableGet(cleanEndpoint, options)) {
+    const cached = GET_CACHE.get(url);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
+    if (IN_FLIGHT.has(url)) {
+      return IN_FLIGHT.get(url);
+    }
   }
 
-  // Only set application/json if body is not FormData
-  let body = options.body;
-  if (body && !(body instanceof FormData) && typeof body === 'object') {
-    headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(body);
+  const execFetch = async () => {
+    const headers = { ...options.headers };
+    const token = localStorage.getItem('kavy_token');
+    if (token && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    // Only set application/json if body is not FormData
+    let body = options.body;
+    if (body && !(body instanceof FormData) && typeof body === 'object') {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(body);
+    }
+
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers,
+        body,
+        credentials: 'include',
+      });
+    } catch (netErr) {
+      console.error('[API Network Error]', netErr);
+      throw new Error('Server connection error. Please make sure backend is running.');
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    let data;
+    try {
+      if (contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = await response.text();
+      }
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok) {
+      const errorMsg =
+        (typeof data === 'object' && (data?.error || data?.message)) ||
+        (typeof data === 'string' && data.length < 200 ? data : '') ||
+        response.statusText ||
+        'Request failed';
+      const err = new Error(errorMsg);
+      err.status = response.status;
+      err.data = data;
+      throw err;
+    }
+
+    if (method === 'GET' && isCacheableGet(cleanEndpoint, options)) {
+      GET_CACHE.set(url, { data, expiresAt: Date.now() + CLIENT_CACHE_TTL });
+    } else if (method !== 'GET') {
+      clearApiCache();
+    }
+
+    return data;
+  };
+
+  if (method === 'GET' && isCacheableGet(cleanEndpoint, options)) {
+    const p = execFetch().finally(() => IN_FLIGHT.delete(url));
+    IN_FLIGHT.set(url, p);
+    return p;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    body,
-    credentials: 'include',
-  });
-
-  const contentType = response.headers.get('content-type') || '';
-  let data;
-  if (contentType.includes('application/json')) {
-    data = await response.json();
-  } else {
-    data = await response.text();
-  }
-
-  if (!response.ok) {
-    const errorMsg = (data && data.error) || response.statusText || 'Request failed';
-    const err = new Error(errorMsg);
-    err.status = response.status;
-    err.data = data;
-    throw err;
-  }
-
-  return data;
+  return execFetch();
 }
 
 export const api = {
-  get: (endpoint) => request(endpoint, { method: 'GET' }),
+  get: (endpoint, options = {}) => request(endpoint, { ...options, method: 'GET' }),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body }),
   put: (endpoint, body) => request(endpoint, { method: 'PUT', body }),
   delete: (endpoint) => request(endpoint, { method: 'DELETE' }),

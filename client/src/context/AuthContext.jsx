@@ -82,6 +82,29 @@ export function AuthProvider({ children }) {
     };
   };
 
+  const sendOtp = async (email, type = 'login') => {
+    const cleanEmail = email.trim().toLowerCase();
+    return await api.post('/auth/send-otp', { email: cleanEmail, type });
+  };
+
+  const verifyOtp = async (data) => {
+    const cleanEmail = data.email.trim().toLowerCase();
+    const res = await api.post('/auth/verify-otp', { ...data, email: cleanEmail });
+
+    if (res.token) {
+      localStorage.setItem('kavy_token', res.token);
+    }
+    if (res.user) {
+      setUser(res.user);
+      localStorage.setItem('kavy_user', JSON.stringify(res.user));
+    }
+
+    return {
+      user: res.user,
+      redirectTo: res.redirectTo || (res.user?.role === 'admin' ? '/kavy-admin-x7' : '/account'),
+    };
+  };
+
   const logout = async () => {
     try {
       await api.post('/auth/logout');
@@ -113,6 +136,8 @@ export function AuthProvider({ children }) {
     isAdmin: user?.role === 'admin',
     login,
     register,
+    sendOtp,
+    verifyOtp,
     logout,
     refetchUser,
   };

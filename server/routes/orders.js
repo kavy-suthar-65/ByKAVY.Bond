@@ -111,7 +111,14 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: `Product ID ${item.productId} not found` });
       }
 
-      const itemPrice = product.price;
+      let itemPrice = product.price;
+      if (item.price && Number(item.price) > 0) {
+        const passedPrice = Number(item.price);
+        // Allow size-adjusted price within reasonable variant range
+        if (Math.abs(passedPrice - product.price) <= 3000) {
+          itemPrice = passedPrice;
+        }
+      }
       const itemTotal = itemPrice * item.quantity;
       subtotal += itemTotal;
 
@@ -177,13 +184,13 @@ router.post('/', async (req, res) => {
       userToken = jwt.sign(
         { id: userId, email: customer.email, role: 'customer', first_name: customer.name },
         JWT_SECRET,
-        { expiresIn: '7d' }
+        { expiresIn: '365d' }
       );
       res.cookie('token', userToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
+        maxAge: 365 * 24 * 60 * 60 * 1000,
       });
     }
 

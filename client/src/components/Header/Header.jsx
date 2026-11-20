@@ -1,11 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import SearchBar from '../SearchBar/SearchBar';
 import MobileNav from './MobileNav';
 import MegaMenu from './MegaMenu';
 import './Header.css';
+import siteLogo from '../../assets/logo.png';
+import trustCod from '../../assets/trust-cod.png';
+import trustUpi from '../../assets/trust-upi.png';
+import trustRazorpay from '../../assets/trust-razorpay.png';
+import trustCards from '../../assets/trust-cards.png';
 
 // 6 navigation buttons
 const NAV_LINKS = [
@@ -36,54 +42,48 @@ const NAV_LINKS = [
     ),
   },
   {
-    id: 'gaming',
-    label: 'GAMING PCS',
-    path: '/shop?category=gaming',
+    id: 'collection',
+    label: 'COLLECTION',
+    path: '/collections',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="6" width="20" height="12" rx="4" />
-        <line x1="6" y1="12" x2="10" y2="12" />
-        <line x1="8" y1="10" x2="8" y2="14" />
-        <circle cx="15.5" cy="10.5" r="1" fill="currentColor" />
-        <circle cx="17.5" cy="13.5" r="1" fill="currentColor" />
+        <rect x="2" y="3" width="7" height="9" rx="1" />
+        <rect x="13" y="3" width="9" height="5" rx="1" />
+        <rect x="13" y="12" width="9" height="9" rx="1" />
+        <rect x="2" y="16" width="7" height="5" rx="1" />
       </svg>
     ),
   },
   {
-    id: 'build',
-    label: 'BUILD YOUR PC',
-    path: '/shop?action=custom-build',
+    id: 'mans',
+    label: 'MANS',
+    path: '/shop?category=men',
     isSpecialButton: true,
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="4" y="4" width="16" height="16" rx="2" />
-        <rect x="9" y="9" width="6" height="6" />
-        <line x1="9" y1="1" x2="9" y2="4" />
-        <line x1="15" y1="1" x2="15" y2="4" />
-        <line x1="9" y1="20" x2="9" y2="23" />
-        <line x1="15" y1="20" x2="15" y2="23" />
-        <line x1="20" y1="9" x2="23" y2="9" />
-        <line x1="20" y1="14" x2="23" y2="14" />
-        <line x1="1" y1="9" x2="4" y2="9" />
-        <line x1="1" y1="14" x2="4" y2="14" />
+        <circle cx="10" cy="10" r="7" />
+        <line x1="15" y1="15" x2="22" y2="22" />
+        <line x1="18" y1="22" x2="22" y2="22" />
+        <line x1="22" y1="18" x2="22" y2="22" />
       </svg>
     ),
   },
   {
-    id: 'sell',
-    label: 'SELL PARTS',
-    path: '/page/sell-parts',
+    id: 'womans',
+    label: 'WOMANS',
+    path: '/shop?category=women',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-        <line x1="7" y1="7" x2="7.01" y2="7" />
+        <circle cx="12" cy="8" r="7" />
+        <line x1="12" y1="15" x2="12" y2="22" />
+        <line x1="9" y1="19" x2="15" y2="19" />
       </svg>
     ),
   },
   {
     id: 'contact',
     label: 'CONTACT',
-    path: '/page/contact',
+    path: '/contact',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -95,7 +95,12 @@ const NAV_LINKS = [
 
 export default function Header() {
   const { itemCount, toggleCart } = useCart();
+  const { user, isAuthenticated } = useAuth();
   const location = useLocation();
+
+  const accountLink = isAuthenticated
+    ? (user?.role === 'admin' ? '/kavy-admin-x7' : '/account')
+    : '/login';
 
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -171,7 +176,7 @@ export default function Header() {
       {/* ─── 1. TOP NOTICE STRIP (White & Black Theme) ─── */}
       <div className="top-notice-strip">
         <div className="top-notice-content">
-          <span>Free shipping on orders above Rs. 50,000</span>
+          <span>Free shipping on orders above Rs. 1,999</span>
           <span className="notice-divider">|</span>
           <span>Delivery across India</span>
         </div>
@@ -194,51 +199,15 @@ export default function Header() {
 
           {/* BRAND LOGO DESIGN: ByKAVY.in */}
           <Link to="/" className="navbar-logo" id="header-logo" aria-label="ByKAVY.in">
-            <div className="logo-badge">
-              <div className="logo-mascot">
-                <svg viewBox="0 0 100 100" className="mascot-svg">
-                  <defs>
-                    <linearGradient id="bwMascotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#111827" />
-                      <stop offset="100%" stopColor="#000000" />
-                    </linearGradient>
-                  </defs>
-                  {/* Modern monochrome pixels */}
-                  <rect x="8" y="44" width="8" height="8" fill="#111827" opacity="0.7" />
-                  <rect x="18" y="24" width="7" height="7" fill="#374151" />
-                  <rect x="12" y="68" width="6" height="6" fill="#111827" opacity="0.5" />
-                  <rect x="4" y="32" width="6" height="6" fill="#000000" />
-                  
-                  {/* Pacman / Tech Head shape */}
-                  <path
-                    d="M 52 14 A 36 36 0 1 0 78 72 L 54 50 L 84 34 A 36 36 0 0 0 52 14 Z"
-                    fill="url(#bwMascotGrad)"
-                  />
-                  <circle cx="48" cy="32" r="5" fill="#ffffff" />
-                  
-                  {/* Tech chip in mouth */}
-                  <rect x="62" y="38" width="26" height="20" rx="3" fill="#1f2937" stroke="#e5e7eb" strokeWidth="2" />
-                  <circle cx="68" cy="48" r="3" fill="#ffffff" />
-                  <circle cx="78" cy="48" r="3" fill="#ffffff" />
-                  <rect x="86" y="42" width="4" height="3" fill="#000000" />
-                  <rect x="86" y="51" width="4" height="3" fill="#000000" />
-                </svg>
-              </div>
-
-              <div className="logo-text-block">
-                <span className="logo-subline">STORE BY KAVY</span>
-                <span className="logo-title">
-                  ByKAVY<span className="logo-title-accent">.in</span>
-                </span>
-                <div className="logo-pixel-trail" />
-              </div>
-            </div>
+            <img src={siteLogo} alt="ByKAVY.in - Store By Kavy" className="navbar-logo-img" />
           </Link>
 
           {/* 6 DESKTOP NAVIGATION BUTTONS */}
           <nav className="navbar-nav-links" role="navigation" aria-label="Primary navigation">
             {NAV_LINKS.map((link) => {
-              const isActive = location.pathname === link.path;
+              const isActive = link.path.includes('?')
+                ? location.pathname + location.search === link.path
+                : location.pathname === link.path && !location.search;
               if (link.isSpecialButton) {
                 return (
                   <Link
@@ -317,15 +286,19 @@ export default function Header() {
             </button>
 
             <Link
-              to="/login"
-              className="navbar-icon-btn"
-              aria-label="Account"
+              to={accountLink}
+              className={`navbar-icon-btn ${isAuthenticated ? 'navbar-icon-btn--logged-in' : ''}`}
+              aria-label={isAuthenticated ? `Account (${user?.first_name || 'My Account'})` : 'Account'}
+              title={isAuthenticated ? `Logged in as ${user?.first_name || user?.email}` : 'Sign In / Register'}
               id="header-account-btn"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
+              {isAuthenticated && (
+                <span className="navbar-account-dot" />
+              )}
             </Link>
 
             <button
@@ -369,11 +342,7 @@ export default function Header() {
                 {/* Item 1: COD Available */}
                 <div className="feature-pill-item">
                   <div className="feature-pill-icon icon-emi">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="2" y="6" width="20" height="12" rx="2" />
-                      <circle cx="12" cy="12" r="2" />
-                      <path d="M6 12h.01M18 12h.01" />
-                    </svg>
+                    <img src={trustCod} alt="COD Available" className="trust-icon-img" />
                   </div>
                   <div className="feature-pill-text">
                     <span className="feature-title">COD Available</span>
@@ -386,9 +355,7 @@ export default function Header() {
                 {/* Item 2: UPI Accepted */}
                 <div className="feature-pill-item">
                   <div className="feature-pill-icon icon-upi">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 2L4 14H10L8 22L20 8H13L16 2H12Z" fill="#111827" />
-                    </svg>
+                    <img src={trustUpi} alt="UPI Accepted" className="trust-icon-img" />
                   </div>
                   <div className="feature-pill-text">
                     <span className="feature-title">UPI Accepted</span>
@@ -401,9 +368,7 @@ export default function Header() {
                 {/* Item 3: Razorpay Supported */}
                 <div className="feature-pill-item">
                   <div className="feature-pill-icon icon-razorpay">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#111827">
-                      <path d="M13.976 1.583L4.254 12.012h5.77L6.48 22.417 19.746 9.988h-5.77l3.544-8.405h-3.544z" />
-                    </svg>
+                    <img src={trustRazorpay} alt="Razorpay Supported" className="trust-icon-img" />
                   </div>
                   <div className="feature-pill-text">
                     <span className="feature-title">Razorpay Supported</span>
@@ -416,11 +381,7 @@ export default function Header() {
                 {/* Item 4: All Cards Accepted */}
                 <div className="feature-pill-item">
                   <div className="feature-pill-icon icon-cards">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="2" y="5" width="20" height="14" rx="2" />
-                      <line x1="2" y1="10" x2="22" y2="10" />
-                      <line x1="6" y1="15" x2="10" y2="15" />
-                    </svg>
+                    <img src={trustCards} alt="All Cards Accepted" className="trust-icon-img" />
                   </div>
                   <div className="feature-pill-text">
                     <span className="feature-title">All Cards Accepted</span>
@@ -442,30 +403,6 @@ export default function Header() {
                     <span className="feature-title feature-title--green">100% Secure Payments</span>
                     <span className="feature-sub">PCI-DSS Compliant</span>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* EXPRESS DELIVERY PILL BAR */}
-          <div className="navbar-delivery-bar">
-            <div className="navbar-delivery-container">
-              <div className="delivery-pill-box">
-                <div className="delivery-pill-left">
-                  <div className="delivery-truck-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="1" y="3" width="15" height="13" />
-                      <polygon points="16 8 20 8 23 11 23 16 16 16" />
-                      <circle cx="5.5" cy="18.5" r="2.5" />
-                      <circle cx="18.5" cy="18.5" r="2.5" />
-                    </svg>
-                  </div>
-                  <strong className="delivery-headline">EXPRESS DELIVERY IN DELHI NCR</strong>
-                  <span className="delivery-timing">Delivered within 48 hours • Mon–Fri</span>
-                </div>
-                <div className="delivery-pill-right">
-                  <span className="delivery-cities">Delhi • Gurugram • Noida • Ghaziabad</span>
-                  <span className="delivery-arrow">→</span>
                 </div>
               </div>
             </div>

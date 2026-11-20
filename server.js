@@ -35,7 +35,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(compression({
-  level: 9,
+  level: 6,
   threshold: 512,
 }));
 
@@ -73,8 +73,20 @@ app.get('/api/health', (req, res) => {
 
 // ─── Serve React App (Production) ────────────────────────────
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, 'dist')));
+  app.use('/assets', express.static(path.join(__dirname, 'dist', 'assets'), {
+    maxAge: '1y',
+    immutable: true,
+  }));
+  app.use(express.static(path.join(__dirname, 'dist'), {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
+  }));
   app.get('*', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   });
 }

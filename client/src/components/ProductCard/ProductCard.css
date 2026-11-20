@@ -35,19 +35,21 @@
   color: inherit;
 }
 
-/* Image Wrap with 3:4 Aspect Ratio */
+/* Image Wrap with 3:4 Aspect Ratio — Pure White Background */
 .dawn-product-card__image-wrap {
   position: relative;
   overflow: hidden;
   border-radius: 12px;
   aspect-ratio: 3 / 4;
-  background: #f7f7f7;
+  background: #ffffff;
+  border: 1px solid #f1f5f9;
 }
 
 .dawn-product-card__image-container {
   width: 100%;
   height: 100%;
   position: relative;
+  background: #ffffff;
 }
 
 .dawn-product-card__img {
@@ -56,6 +58,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  mix-blend-mode: multiply;
   transition: opacity 250ms cubic-bezier(0.4, 0, 0.2, 1),
               transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -77,7 +80,7 @@
 }
 
 .dawn-product-card:hover .dawn-product-card__img {
-  transform: scale(1.04);
+  /* removed hover zoom scale */
 }
 
 /* Badges (Top-right corner) */
@@ -100,6 +103,13 @@
   font-weight: 600;
   border-radius: 9999px;
   letter-spacing: 0.02em;
+}
+
+.dawn-badge--bestseller {
+  background: #f59e0b;
+  color: #111827;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
 }
 
 .dawn-badge--sale {
@@ -199,38 +209,47 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 6px;
-}
-
-.dawn-product-card__price {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #111111;
-}
-
-.dawn-product-card__compare-price {
-  font-size: 0.85rem;
-  color: #717171;
-  text-decoration: line-through;
-}
-  flex-wrap: nowrap;
-  gap: 6px 8px;
   margin: 0 0 0.35rem;
   overflow: visible;
 }
 
 .dawn-price__current {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #111111;
+  position: relative;
+  display: inline-block;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #000000 !important;
   line-height: 1.15;
   white-space: nowrap;
   flex-shrink: 0;
+  letter-spacing: -0.02em;
+  background: linear-gradient(
+    110deg,
+    #000000 0%,
+    #000000 35%,
+    #555555 50%,
+    #000000 65%,
+    #000000 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: priceShine 3.5s ease-in-out infinite;
+}
+
+@keyframes priceShine {
+  0% {
+    background-position: 150% 0;
+  }
+  40%, 100% {
+    background-position: -150% 0;
+  }
 }
 
 .dawn-price__compare {
-  font-size: 1.625rem;
-  color: #717171;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #888888;
   text-decoration: line-through;
   line-height: 1.15;
   white-space: nowrap;
@@ -276,12 +295,12 @@
     overflow: hidden;
   }
   .dawn-price__current {
-    font-size: 1.1rem;      /* Reduced from 1.625rem — fits 2-col layout */
+    font-size: 1.25rem;
     white-space: nowrap;
     flex-shrink: 0;
   }
   .dawn-price__compare {
-    font-size: 0.95rem;     /* Reduced from 1.5rem */
+    font-size: 0.8rem;
     white-space: nowrap;
     flex-shrink: 0;
   }

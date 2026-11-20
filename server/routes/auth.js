@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { authenticateToken } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
+import { generateAndStoreOtp, verifyOtp, sendOtpEmail } from '../services/email.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -20,9 +21,174 @@ function generateToken(user) {
       last_name: user.last_name,
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '365d' }
   );
 }
+
+// POST /api/auth/send-otp — Send 6-digit verification code to user's email/Gmail
+router.post('/send-otp', async (req, res) => {
+  try {
+    const { email, type = 'login' } = req.body;
+
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Please provide a valid Gmail or email address' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // If login, check if user exists
+    if (type === 'login') {
+      const { data: user } = await supabase
+        .from('users')
+        .select('id, is_blocked')
+        .eq('email', normalizedEmail)
+        .single();
+
+      if (!user) {
+        return res.status(404).json({
+          error: 'No account found with this email. Please register first or switch to Create Account.',
+        });
+      }
+
+      if (user.is_blocked) {
+        return res.status(403).json({ error: 'This account has been suspended' });
+      }
+    } else if (type === 'register') {
+      // Check if already registered
+      const { data: existing } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', normalizedEmail)
+        .single();
+
+      if (existing) {
+        return res.status(400).json({
+          error: 'An account with this email already exists. Please Sign In instead.',
+        });
+      }
+    }
+
+    // Generate 6-digit OTP
+    const otp = generateAndStoreOtp(normalizedEmail);
+
+    // Send email
+    const emailResult = await sendOtpEmail({
+      to: normalizedEmail,
+      otp,
+      type,
+    });
+
+    res.json({
+      success: true,
+      message: `A 6-digit verification code has been sent to ${normalizedEmail}`,
+      liveEmail: emailResult.live,
+      // Provide simulated OTP in non-production mode or when live SMTP is not active
+      simulatedOtp: emailResult.simulatedOtp || undefined,
+    });
+  } catch (err) {
+    console.error('[Auth] Send OTP error:', err.message);
+    res.status(500).json({ error: 'Failed to send OTP. Please try again.' });
+  }
+});
+
+// POST /api/auth/verify-otp — Verify OTP and log in / register customer
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const {
+      email,
+      otp,
+      type = 'login',
+      first_name = '',
+      last_name = '',
+      phone = '',
+      password = '',
+    } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ error: 'Email and 6-digit OTP are required' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Verify OTP
+    const verification = verifyOtp(normalizedEmail, otp);
+    if (!verification.valid) {
+      return res.status(400).json({ error: verification.message });
+    }
+
+    // Check if user already exists
+    const { data: user } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', normalizedEmail)
+      .single();
+
+    let authenticatedUser;
+
+    if (user) {
+      if (user.is_blocked) {
+        return res.status(403).json({ error: 'This account has been suspended' });
+      }
+      authenticatedUser = {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        first_name: user.first_name,
+        last_name: user.last_name,
+      };
+    } else {
+      // Register new user with verified email
+      let hash = null;
+      if (password && password.length >= 6) {
+        hash = await bcrypt.hash(password, 12);
+      } else {
+        // Generate random secure hash for OTP-only registered user
+        hash = await bcrypt.hash(Math.random().toString(36), 12);
+      }
+
+      const { data: newUser, error: createError } = await supabase
+        .from('users')
+        .insert({
+          email: normalizedEmail,
+          password_hash: hash,
+          first_name: first_name.trim(),
+          last_name: last_name.trim(),
+          phone: phone.trim(),
+          role: 'customer',
+        })
+        .select('id, email, role, first_name, last_name')
+        .single();
+
+      if (createError) {
+        console.error('[Auth] Create user on OTP error:', createError);
+        throw createError;
+      }
+
+      authenticatedUser = newUser;
+    }
+
+    const token = generateToken(authenticatedUser);
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+    });
+
+    const redirectTo = authenticatedUser.role === 'admin' ? '/kavy-admin-x7' : '/account';
+
+    res.json({
+      message: 'Email verified successfully',
+      user: authenticatedUser,
+      token,
+      redirectTo,
+    });
+  } catch (err) {
+    console.error('[Auth] Verify OTP error:', err.message);
+    res.status(500).json({ error: 'Verification failed. Please try again.' });
+  }
+});
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
@@ -75,7 +241,7 @@ router.post('/register', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
     });
 
     res.json({
@@ -132,7 +298,7 @@ router.post('/login', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
     });
 
     const redirectTo = user.role === 'admin' ? '/kavy-admin-x7' : '/account';
