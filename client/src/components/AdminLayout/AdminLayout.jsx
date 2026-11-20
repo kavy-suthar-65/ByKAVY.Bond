@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/Toast/Toast';
-import siteLogoWhite from '../../assets/logo-white.png';
-import logoIcon from '../../assets/logo-icon.png';
+import siteLogoWhite from '../../Assets/logo-white.png';
+import logoIcon from '../../Assets/logo-icon.png';
 import './AdminLayout.css';
 
 const NAV_GROUPS = [

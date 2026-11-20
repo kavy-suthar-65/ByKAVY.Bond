@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
-import siteLogoWhite from '../../assets/logo-white.png';
+import siteLogoWhite from '../../Assets/logo-white.png';
 import './Footer.css';
 
 export default function Footer() {

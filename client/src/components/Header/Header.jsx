@@ -7,11 +7,11 @@ import SearchBar from '../SearchBar/SearchBar';
 import MobileNav from './MobileNav';
 import MegaMenu from './MegaMenu';
 import './Header.css';
-import siteLogo from '../../assets/logo.png';
-import trustCod from '../../assets/trust-cod.png';
-import trustUpi from '../../assets/trust-upi.png';
-import trustRazorpay from '../../assets/trust-razorpay.png';
-import trustCards from '../../assets/trust-cards.png';
+import siteLogo from '../../Assets/logo.png';
+import trustCod from '../../Assets/trust-cod.png';
+import trustUpi from '../../Assets/trust-upi.png';
+import trustRazorpay from '../../Assets/trust-razorpay.png';
+import trustCards from '../../Assets/trust-cards.png';
 
 // 6 navigation buttons
 const NAV_LINKS = [

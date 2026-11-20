@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import siteLogo from '../../assets/logo.png';
+import siteLogo from '../../Assets/logo.png';
 import './MobileNav.css';
 
 export default function MobileNav({ isOpen, onClose, navLinks }) {
