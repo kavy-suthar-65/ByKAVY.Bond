@@ -80,11 +80,17 @@ router.post('/send-otp', async (req, res) => {
       type,
     });
 
+    if (!emailResult.success) {
+      return res.status(503).json({
+        error: 'Could not send OTP email right now (server email delivery blocked or not configured). Please use Password login or try again later.',
+      });
+    }
+
     res.json({
       success: true,
       message: `A 6-digit verification code has been sent to ${normalizedEmail}`,
       liveEmail: emailResult.live,
-      // Provide simulated OTP in non-production mode or when live SMTP is not active
+      // Provide simulated OTP only in non-production mode
       simulatedOtp: emailResult.simulatedOtp || undefined,
     });
   } catch (err) {

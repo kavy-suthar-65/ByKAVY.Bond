@@ -3,9 +3,15 @@ import nodemailer from 'nodemailer';
 // In-memory OTP storage: email -> { otp, expiresAt, attempts }
 const otpStore = new Map();
 
+function extractEmailAddress(raw) {
+  if (!raw) return '';
+  const match = String(raw).match(/<([^>]+)>/);
+  return (match ? match[1] : String(raw)).trim();
+}
+
 /**
  * Configure email transporter
- * Supports Gmail or any standard SMTP service.
+ * Supports Gmail or any standard SMTP service with bounded timeouts so blocked ports fail fast.
  */
 function getTransporter() {
   const user = process.env.SMTP_USER || process.env.EMAIL_USER;
@@ -24,7 +30,113 @@ function getTransporter() {
     port,
     secure,
     auth: { user, pass },
+    connectionTimeout: 7000,
+    greetingTimeout: 7000,
+    socketTimeout: 9000,
   });
+}
+
+async function sendViaBrevo({ to, subject, html, fromName }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = extractEmailAddress(
+    process.env.BREVO_SENDER_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER
+  );
+  if (!apiKey || !senderEmail) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Brevo ${res.status}: ${errText.slice(0, 200)}`);
+    }
+    return { success: true, live: true, provider: 'brevo' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendViaResend({ to, subject, html, fromName }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+
+  const rawFrom = process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+  const senderEmail = extractEmailAddress(rawFrom) || 'onboarding@resend.dev';
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `"${fromName}" <${senderEmail}>`,
+        to: [to],
+        subject,
+        html,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Resend ${res.status}: ${errText.slice(0, 200)}`);
+    }
+    return { success: true, live: true, provider: 'resend' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function deliverEmail({ to, subject, html, fromName = 'ByKAVY.in' }) {
+  const providers = [
+    { name: 'Brevo', fn: () => sendViaBrevo({ to, subject, html, fromName }) },
+    { name: 'Resend', fn: () => sendViaResend({ to, subject, html, fromName }) },
+  ];
+
+  for (const p of providers) {
+    try {
+      const res = await p.fn();
+      if (res) return res;
+    } catch (err) {
+      console.error(`[Email Service] ${p.name} delivery failed:`, err.message);
+    }
+  }
+
+  const transporter = getTransporter();
+  if (transporter) {
+    try {
+      const fromEmail = extractEmailAddress(process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER);
+      await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to,
+        subject,
+        html,
+      });
+      return { success: true, live: true, provider: 'smtp' };
+    } catch (err) {
+      console.error('[Email Service] Failed to send live email via SMTP:', err.message);
+    }
+  }
+
+  return { success: false, live: false };
 }
 
 /**
@@ -80,7 +192,6 @@ export function verifyOtp(email, enteredOtp) {
  */
 export async function sendOtpEmail({ to, otp, type = 'login' }) {
   const normalizedEmail = to.toLowerCase().trim();
-  const transporter = getTransporter();
 
   const title = type === 'register' ? 'Verify Your Account' : 'Your Login Security Code';
   const subtitle =
@@ -167,32 +278,30 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
     </html>
   `;
 
-  if (transporter) {
-    try {
-      const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
-      await transporter.sendMail({
-        from: `"ByKAVY Security" <${fromEmail}>`,
-        to: normalizedEmail,
-        subject: `[${otp}] Your ByKAVY Verification Code`,
-        html: htmlContent,
-      });
-      console.log(`[Email Service] Live OTP email successfully sent to ${normalizedEmail}`);
-      return { success: true, live: true };
-    } catch (err) {
-      console.error('[Email Service] Failed to send live email via SMTP:', err.message);
-      // Fallback to simulated delivery log below
-    }
+  const delivery = await deliverEmail({
+    to: normalizedEmail,
+    subject: `[${otp}] Your ByKAVY Verification Code`,
+    html: htmlContent,
+    fromName: 'ByKAVY Security',
+  });
+
+  if (delivery.live) {
+    console.log(`[Email Service] Live OTP email sent via ${delivery.provider} to ${normalizedEmail}`);
+    return { success: true, live: true };
   }
 
-  // If SMTP is not yet configured or fails, log prominently to terminal console
-  console.log('\n════════════════════════════════════════════════════════════');
-  console.log(`🔐 [BYKAVY OTP VERIFICATION]`);
-  console.log(`📧 Target Gmail / Email : ${normalizedEmail}`);
-  console.log(`🔑 6-Digit OTP Code     : ${otp}`);
-  console.log(`⏳ Expiration           : 10 minutes`);
-  console.log('════════════════════════════════════════════════════════════\n');
+  // If no live email provider is active, log prominently in non-production for local testing
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('\n════════════════════════════════════════════════════════════');
+    console.log(`🔐 [BYKAVY OTP VERIFICATION]`);
+    console.log(`📧 Target Gmail / Email : ${normalizedEmail}`);
+    console.log(`🔑 6-Digit OTP Code     : ${otp}`);
+    console.log(`⏳ Expiration           : 10 minutes`);
+    console.log('════════════════════════════════════════════════════════════\n');
+    return { success: true, live: false, simulatedOtp: otp };
+  }
 
-  return { success: true, live: false, simulatedOtp: otp };
+  return { success: false, live: false };
 }
 
 /**
@@ -202,20 +311,14 @@ export async function sendEmail({ to, subject, html, logTitle = 'BYKAVY EMAIL' }
   const normalizedEmail = String(to || '').toLowerCase().trim();
   if (!normalizedEmail) return { success: false, live: false };
 
-  const transporter = getTransporter();
-  if (transporter) {
-    try {
-      const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
-      await transporter.sendMail({
-        from: `"ByKAVY.in" <${fromEmail}>`,
-        to: normalizedEmail,
-        subject,
-        html,
-      });
-      return { success: true, live: true };
-    } catch (err) {
-      console.error(`[Email Service] Failed to send "${subject}":`, err.message);
-    }
+  const delivery = await deliverEmail({
+    to: normalizedEmail,
+    subject,
+    html,
+    fromName: 'ByKAVY.in',
+  });
+  if (delivery.live) {
+    return { success: true, live: true };
   }
 
   console.log(`\n📧 [${logTitle}] To: ${normalizedEmail} | Subject: ${subject}`);
