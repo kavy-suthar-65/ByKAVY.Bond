@@ -624,8 +624,13 @@
 }
 
 @media (max-width: 992px) {
+  .navbar-container {
+    gap: 0.75rem;
+  }
+
   .navbar-hamburger {
     display: flex;
+    flex-shrink: 0;
   }
 
   .navbar-nav-links {
@@ -717,14 +722,49 @@
     display: none;
   }
   .navbar-container {
-    padding: 0 12px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .navbar-hamburger {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .navbar-logo {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: fit-content;
+  }
+  .navbar-logo-img {
+    height: 26px;
+    max-width: 105px;
   }
   .navbar-actions {
-    gap: 0.2rem;
+    gap: 2px;
+    flex-shrink: 0;
+    margin-left: auto;
   }
   .navbar-icon-btn {
-    width: 35px;
-    height: 35px;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+  .navbar-icon-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+  .navbar-account-dot {
+    top: 5px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+  }
+  .navbar-cart-badge {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+    top: 1px;
+    right: 1px;
   }
   .features-pill-box {
     padding: 7px 0;
@@ -746,5 +786,31 @@
   }
   .delivery-headline {
     font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .navbar-container {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .navbar-hamburger {
+    width: 32px;
+    height: 32px;
+  }
+  .navbar-logo-img {
+    height: 22px;
+    max-width: 86px;
+  }
+  .navbar-actions {
+    gap: 1px;
+  }
+  .navbar-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .navbar-icon-btn svg {
+    width: 17px;
+    height: 17px;
   }
 }
