@@ -1,4 +1,3 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getImageUrl } from '../../utils/api';
 import './CategoryShowcase.css';
@@ -19,32 +18,10 @@ const CATEGORIES = [
   { name: 'Activewear',  slug: 'activewear',  image: '/storage/products/cat-activewear.jpg' },
 ];
 
+// Duplicate for seamless infinite right-to-left marquee
+const DOUBLED_CATEGORIES = [...CATEGORIES, ...CATEGORIES];
+
 export default function CategoryShowcase() {
-  const trackRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const updateScrollButtons = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 4);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateScrollButtons();
-    window.addEventListener('resize', updateScrollButtons, { passive: true });
-    return () => window.removeEventListener('resize', updateScrollButtons);
-  }, [updateScrollButtons]);
-
-  const scrollByCards = (direction) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const step = Math.max(el.clientWidth * 0.65, 240);
-    el.scrollBy({ left: direction * step, behavior: 'smooth' });
-  };
-
   return (
     <section className="cat-showcase">
       <div className="container">
@@ -54,35 +31,20 @@ export default function CategoryShowcase() {
           <div className="badge-trail-line" />
         </div>
 
-        <div className="cat-carousel-wrap">
-          <button
-            type="button"
-            className={`cat-carousel-btn cat-carousel-btn--prev ${!canScrollLeft ? 'is-disabled' : ''}`}
-            onClick={() => scrollByCards(-1)}
-            disabled={!canScrollLeft}
-            aria-label="Scroll collections left"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-
-          <div
-            ref={trackRef}
-            className="cat-carousel"
-            onScroll={updateScrollButtons}
-            aria-label="Category collections"
-          >
-            {CATEGORIES.map((cat) => (
+        <div className="cat-carousel-wrap" aria-label="Category collections">
+          <div className="cat-carousel-track">
+            {DOUBLED_CATEGORIES.map((cat, idx) => (
               <Link
-                key={cat.slug}
+                key={`${cat.slug}-${idx}`}
                 to={`/shop?category=${cat.slug}`}
                 className="cat-card"
                 aria-label={cat.name}
+                aria-hidden={idx >= CATEGORIES.length || undefined}
+                tabIndex={idx >= CATEGORIES.length ? -1 : undefined}
               >
                 <img
                   src={getImageUrl(cat.image)}
-                  alt={cat.name}
+                  alt={idx < CATEGORIES.length ? cat.name : ''}
                   className="cat-card__img"
                   loading="lazy"
                   decoding="async"
@@ -93,18 +55,6 @@ export default function CategoryShowcase() {
               </Link>
             ))}
           </div>
-
-          <button
-            type="button"
-            className={`cat-carousel-btn cat-carousel-btn--next ${!canScrollRight ? 'is-disabled' : ''}`}
-            onClick={() => scrollByCards(1)}
-            disabled={!canScrollRight}
-            aria-label="Scroll collections right"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
         </div>
       </div>
     </section>

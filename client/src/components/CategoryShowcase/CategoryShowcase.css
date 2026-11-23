@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════
    CategoryShowcase — "VIEW OUR COLLECTIONS"
-   Portrait rounded cards · centered bold white titles · carousel arrows
+   Portrait rounded cards · centered bold white titles · live right-to-left show
    ══════════════════════════════════════════════════════════ */
 
 .cat-showcase {
@@ -13,70 +13,61 @@
   margin-bottom: 1.75rem;
 }
 
-/* ── Carousel Wrapper & Arrows ────────────────────────── */
+/* ── Marquee Viewport ─────────────────────────────────── */
 .cat-carousel-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
+  overflow: hidden;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 3%,
+    #000 97%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 3%,
+    #000 97%,
+    transparent 100%
+  );
 }
 
-.cat-carousel-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-54%);
-  z-index: 4;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(255, 255, 255, 0.92);
-  color: #334155;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
-  backdrop-filter: blur(6px);
+.cat-carousel-wrap:hover .cat-carousel-track,
+.cat-carousel-wrap:active .cat-carousel-track {
+  animation-play-state: paused;
 }
 
-.cat-carousel-btn--prev {
-  left: -14px;
-}
-
-.cat-carousel-btn--next {
-  right: -14px;
-}
-
-.cat-carousel-btn:hover:not(:disabled) {
-  background: #0f172a;
-  color: #ffffff;
-  transform: translateY(-54%) scale(1.08);
-}
-
-.cat-carousel-btn.is-disabled,
-.cat-carousel-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-  box-shadow: none;
-}
-
-/* ── Horizontal Scroll Track ──────────────────────────── */
-.cat-carousel {
+/* ── Live Right-to-Left Track ─────────────────────────── */
+.cat-carousel-track {
   display: flex;
   align-items: stretch;
   gap: 1.15rem;
-  width: 100%;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  padding: 6px 4px 20px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  padding: 8px 1.15rem 22px 0;
+  width: max-content;
+  will-change: transform;
+  animation: catCollectionsMarquee 36s linear infinite;
 }
 
-.cat-carousel::-webkit-scrollbar {
-  display: none;
+@keyframes catCollectionsMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-carousel-track {
+    animation: none;
+  }
+  .cat-carousel-wrap {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 /* ── Portrait Category Card ───────────────────────────── */
@@ -92,7 +83,6 @@
   text-decoration: none;
   background: #e2e8f0;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.13);
-  scroll-snap-align: start;
   transition:
     transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.32s ease;
@@ -165,15 +155,6 @@
 /* ══════════════════════════════════════════════════════════
    RESPONSIVE
    ══════════════════════════════════════════════════════════ */
-@media (max-width: 1024px) {
-  .cat-carousel-btn--prev {
-    left: 4px;
-  }
-  .cat-carousel-btn--next {
-    right: 4px;
-  }
-}
-
 @media (max-width: 768px) {
   .cat-showcase {
     padding: 2.5rem 0 2rem;
@@ -183,9 +164,10 @@
     margin-bottom: 1.25rem;
   }
 
-  .cat-carousel {
+  .cat-carousel-track {
     gap: 0.85rem;
-    padding: 4px 2px 16px;
+    padding: 6px 0.85rem 18px 0;
+    animation-duration: 28s;
   }
 
   .cat-card {
@@ -197,11 +179,6 @@
   .cat-card__title {
     font-size: 0.96rem;
   }
-
-  .cat-carousel-btn {
-    width: 32px;
-    height: 32px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -209,8 +186,10 @@
     padding: 2rem 0 1.5rem;
   }
 
-  .cat-carousel {
+  .cat-carousel-track {
     gap: 0.75rem;
+    padding: 6px 0.75rem 16px 0;
+    animation-duration: 24s;
   }
 
   .cat-card {
@@ -221,10 +200,5 @@
 
   .cat-card__title {
     font-size: 0.9rem;
-  }
-
-  .cat-carousel-btn {
-    width: 30px;
-    height: 30px;
   }
 }
