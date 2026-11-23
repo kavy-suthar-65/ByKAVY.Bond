@@ -20,6 +20,9 @@ export default function ReviewCarousel({ reviews = [] }) {
   if (!reviews || reviews.length === 0) return null;
 
   const currentReview = reviews[currentIndex];
+  const avgRating = (
+    reviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / reviews.length
+  ).toFixed(1);
 
   const nextReview = () => {
     setCurrentIndex((prev) => (prev + 1) % reviews.length);
@@ -161,7 +164,9 @@ export default function ReviewCarousel({ reviews = [] }) {
               </svg>
             ))}
           </div>
-          <span className="review-trust-pill__text">4.9 / 5 Rating from 1,200+ Verified Buyers</span>
+          <span className="review-trust-pill__text">
+            {avgRating} / 5 Rating · {reviews.length} Verified {reviews.length === 1 ? 'Review' : 'Reviews'}
+          </span>
         </div>
 
         {/* Active Review Quote */}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { api, formatPrice, formatDate } from '../../utils/api';
+import { api, formatPrice, formatDate, getImageUrl } from '../../utils/api';
 import './AdminDashboard.css';
 
 const QUICK_ACTIONS = [
@@ -204,7 +204,7 @@ export default function AdminDashboard() {
             {topProducts?.length > 0 ? topProducts.map((p, i) => (
               <div key={p.id} className="sp-top-item">
                 <span className="sp-top-item__rank">{i + 1}</span>
-                <img src={p.image} alt="" className="sp-top-item__img" />
+                <img src={getImageUrl(p.image)} alt="" className="sp-top-item__img" />
                 <div className="sp-top-item__info">
                   <span className="sp-top-item__title">{p.title}</span>
                   <span className="sp-top-item__meta">{formatPrice(p.price)} · {p.sales_count || 0} sold</span>

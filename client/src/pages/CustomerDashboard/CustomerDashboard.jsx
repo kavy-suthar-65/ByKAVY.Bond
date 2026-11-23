@@ -1,27 +1,46 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../components/Toast/Toast';
-import { api, formatPrice, formatDate } from '../../utils/api';
+import { api, formatPrice, formatDate, getImageUrl } from '../../utils/api';
+import { printOrderInvoice } from '../../utils/invoice';
+import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import './CustomerDashboard.css';
 
 export default function CustomerDashboard() {
-  const { user, logout, loading } = useAuth();
+  const { user, logout, loading, refetchUser } = useAuth();
+  const { getSetting } = useTheme();
+  const { wishlist } = useWishlist();
   const navigate = useNavigate();
   const toast = useToast();
 
-  // Redirect to login if user is not authenticated
   useEffect(() => {
     if (!loading && !user) {
       navigate('/login?redirect=/account', { replace: true });
     }
   }, [user, loading, navigate]);
 
-  const [activeTab, setActiveTab] = useState('orders'); // orders | profile | password
+  const [activeTab, setActiveTab] = useState('orders'); // orders | wishlist | addresses | profile | password
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  // Wishlist products
+  const [wishlistProducts, setWishlistProducts] = useState([]);
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
+
+  // Addresses state
+  const [addresses, setAddresses] = useState([]);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [addrForm, setAddrForm] = useState({
+    first_name: '', last_name: '', phone: '', address_line1: '', address_line2: '',
+    city: '', state: '', postal_code: '', is_default: false,
+  });
+  const [savingAddr, setSavingAddr] = useState(false);
 
   // Profile form state
   const [firstName, setFirstName] = useState(user?.first_name || '');
@@ -40,14 +59,21 @@ export default function CustomerDashboard() {
       setFirstName(user.first_name || '');
       setLastName(user.last_name || '');
       setPhone(user.phone || '');
+      setAddrForm((prev) => ({
+        ...prev,
+        first_name: prev.first_name || user.first_name || '',
+        last_name: prev.last_name || user.last_name || '',
+        phone: prev.phone || user.phone || '',
+      }));
     }
   }, [user]);
 
   useEffect(() => {
-    if (activeTab === 'orders') {
-      loadOrders();
-    }
-  }, [activeTab]);
+    if (!user) return;
+    if (activeTab === 'orders') loadOrders();
+    if (activeTab === 'addresses') loadAddresses();
+    if (activeTab === 'wishlist') loadWishlist();
+  }, [activeTab, user, wishlist]);
 
   async function loadOrders() {
     setLoadingOrders(true);
@@ -65,16 +91,121 @@ export default function CustomerDashboard() {
     try {
       const data = await api.get(`/orders/${orderNumber}`);
       setSelectedOrder(data.order);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load order details');
     }
   }
+
+  async function loadAddresses() {
+    setLoadingAddresses(true);
+    try {
+      const res = await api.get('/addresses');
+      setAddresses(res.addresses || []);
+    } catch {
+      toast.error('Failed to load addresses');
+    } finally {
+      setLoadingAddresses(false);
+    }
+  }
+
+  async function loadWishlist() {
+    if (!wishlist || wishlist.length === 0) {
+      setWishlistProducts([]);
+      return;
+    }
+    setLoadingWishlist(true);
+    try {
+      const res = await api.get(`/products?slugs=${encodeURIComponent(wishlist.join(','))}&limit=50`);
+      setWishlistProducts(res.products || []);
+    } catch {
+      toast.error('Failed to load wishlist');
+    } finally {
+      setLoadingWishlist(false);
+    }
+  }
+
+  const handleCancelOrder = async (orderNumber) => {
+    const reason = window.prompt('Optional: Please enter a reason for cancellation:', 'Changed my mind');
+    if (reason === null) return;
+    setActionLoading(true);
+    try {
+      await api.post(`/orders/${orderNumber}/cancel`, { reason });
+      toast.success('Order cancelled successfully');
+      await loadOrderDetail(orderNumber);
+      loadOrders();
+    } catch (err) {
+      toast.error(err.message || 'Cannot cancel order');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReturnRequest = async (orderNumber) => {
+    const typeChoice = window.prompt('Type "exchange" for Size Exchange or "return" for Refund:', 'exchange');
+    if (!typeChoice) return;
+    const reason = window.prompt('Please describe reason (and new size if exchanging):', 'Size does not fit');
+    if (!reason) return;
+    setActionLoading(true);
+    try {
+      const res = await api.post(`/orders/${orderNumber}/return-request`, {
+        type: typeChoice.toLowerCase().includes('return') ? 'return' : 'exchange',
+        reason,
+      });
+      toast.success(res.message || 'Return/exchange request submitted');
+      await loadOrderDetail(orderNumber);
+      loadOrders();
+    } catch (err) {
+      toast.error(err.message || 'Failed to submit request');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
+    setSavingAddr(true);
+    try {
+      await api.post('/addresses', addrForm);
+      toast.success('Address saved!');
+      setAddrForm({
+        first_name: user?.first_name || '', last_name: user?.last_name || '', phone: user?.phone || '',
+        address_line1: '', address_line2: '', city: '', state: '', postal_code: '', is_default: false,
+      });
+      loadAddresses();
+    } catch (err) {
+      toast.error(err.message || 'Failed to save address');
+    } finally {
+      setSavingAddr(false);
+    }
+  };
+
+  const handleDeleteAddress = async (id) => {
+    if (!window.confirm('Delete this saved address?')) return;
+    try {
+      await api.delete(`/addresses/${id}`);
+      toast.success('Address removed');
+      loadAddresses();
+    } catch {
+      toast.error('Failed to delete address');
+    }
+  };
+
+  const handleSetDefaultAddress = async (id) => {
+    try {
+      await api.put(`/addresses/${id}`, { is_default: true });
+      toast.success('Default address updated');
+      loadAddresses();
+    } catch {
+      toast.error('Failed to update default address');
+    }
+  };
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     setUpdatingProfile(true);
     try {
       await api.put('/auth/update-profile', { first_name: firstName, last_name: lastName, phone });
+      await refetchUser();
       toast.success('Profile updated successfully');
     } catch (err) {
       toast.error(err.message || 'Update failed');
@@ -117,9 +248,7 @@ export default function CustomerDashboard() {
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   return (
     <div className="dashboard-page container">
@@ -131,7 +260,6 @@ export default function CustomerDashboard() {
       </div>
 
       <div className="dashboard-layout">
-        {/* Navigation Tabs Rail */}
         <aside className="dashboard-nav">
           <button
             className={`dashboard-nav__btn ${activeTab === 'orders' ? 'active' : ''}`}
@@ -142,6 +270,27 @@ export default function CustomerDashboard() {
               <line x1="3" y1="6" x2="21" y2="6" />
             </svg>
             My Orders
+          </button>
+
+          <button
+            className={`dashboard-nav__btn ${activeTab === 'wishlist' ? 'active' : ''}`}
+            onClick={() => setActiveTab('wishlist')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            Wishlist ({wishlist.length})
+          </button>
+
+          <button
+            className={`dashboard-nav__btn ${activeTab === 'addresses' ? 'active' : ''}`}
+            onClick={() => setActiveTab('addresses')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Saved Addresses
           </button>
 
           <button
@@ -176,13 +325,11 @@ export default function CustomerDashboard() {
           </button>
         </aside>
 
-        {/* Tab Content Panel */}
         <main className="dashboard-content">
           {/* TAB 1: ORDERS */}
           {activeTab === 'orders' && (
             <div className="animate-fade-in">
               {selectedOrder ? (
-                /* Single Order View with Status Timeline */
                 <div className="order-detail-view">
                   <button
                     className="btn btn--ghost btn--sm dashboard-back-btn"
@@ -199,7 +346,52 @@ export default function CustomerDashboard() {
                   </div>
                   <p className="order-date">Placed on {formatDate(selectedOrder.created_at)}</p>
 
-                  {/* Status Timeline */}
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', margin: '14px 0' }}>
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--sm"
+                      onClick={() => {
+                        const ok = printOrderInvoice(selectedOrder, {
+                          gstNumber: getSetting('general', 'gst_number', ''),
+                          supportEmail: getSetting('general', 'contact_email', 'support@bykavy.in'),
+                        });
+                        if (!ok) toast.error('Allow popups to print invoice');
+                      }}
+                    >
+                      📄 Download Invoice
+                    </button>
+
+                    {['pending', 'confirmed'].includes(selectedOrder.status) && (
+                      <button
+                        type="button"
+                        className="btn btn--outline btn--sm"
+                        style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                        disabled={actionLoading}
+                        onClick={() => handleCancelOrder(selectedOrder.order_number)}
+                      >
+                        ✕ Cancel Order
+                      </button>
+                    )}
+
+                    {selectedOrder.status === 'delivered' && (
+                      <button
+                        type="button"
+                        className="btn btn--outline btn--sm"
+                        disabled={actionLoading}
+                        onClick={() => handleReturnRequest(selectedOrder.order_number)}
+                      >
+                        🔄 Request 7-Day Return / Exchange
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedOrder.courier_tracking && (
+                    <div style={{ padding: '10px 14px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', marginBottom: '16px', fontSize: '13.5px' }}>
+                      🚚 Courier Tracking / AWB #: <strong>{selectedOrder.courier_tracking}</strong>
+                    </div>
+                  )}
+
                   <div className="order-timeline">
                     <h3 className="timeline-title">Order Status Timeline</h3>
                     <div className="timeline-steps">
@@ -218,13 +410,12 @@ export default function CustomerDashboard() {
                     </div>
                   </div>
 
-                  {/* Order Items Table */}
                   <div className="order-items-summary">
                     <h3>Items in Order</h3>
                     <div className="order-items-list">
                       {selectedOrder.items?.map((item, idx) => (
                         <div key={item.id || idx} className="order-item-row">
-                          <img src={item.image || '/storage/products/tee-crew-front.jpg'} alt={item.title || 'Product'} className="order-item-img" />
+                          <img src={getImageUrl(item.image || '/storage/products/tee-crew-front.jpg')} alt={item.title || 'Product'} className="order-item-img" />
                           <div className="order-item-info">
                             <span className="order-item-title">{item.title}</span>
                             {item.variant_info && (
@@ -238,7 +429,6 @@ export default function CustomerDashboard() {
                     </div>
                   </div>
 
-                  {/* Address & Payment Info */}
                   <div className="order-meta-grid">
                     <div>
                       <h4>Shipping Address</h4>
@@ -249,7 +439,7 @@ export default function CustomerDashboard() {
                     </div>
 
                     <div>
-                      <h4>Payment & Summary</h4>
+                      <h4>Payment &amp; Summary</h4>
                       <p>Method: <strong>{String(selectedOrder.payment_method || selectedOrder.paymentMethod || 'COD').toUpperCase()}</strong></p>
                       <p>Status: <strong>{String(selectedOrder.payment_status || 'PENDING').toUpperCase()}</strong></p>
                       <div className="divider" />
@@ -261,15 +451,13 @@ export default function CustomerDashboard() {
                   </div>
                 </div>
               ) : (
-                /* Order History List */
                 <div className="orders-list-view">
                   <h2>Order History</h2>
-
                   {loadingOrders ? (
                     <Skeleton variant="page" />
                   ) : orders.length === 0 ? (
                     <div className="dashboard-empty">
-                      <p>You haven't placed any orders yet.</p>
+                      <p>You haven&apos;t placed any orders yet.</p>
                       <button className="btn btn--primary" onClick={() => navigate('/shop')}>
                         Start Shopping
                       </button>
@@ -279,10 +467,9 @@ export default function CustomerDashboard() {
                       {orders.map((ord) => {
                         const ordNum = ord.order_number || ord.orderNumber || ord.id || 'N/A';
                         const statusStr = String(ord.status || 'pending');
-
                         return (
                           <div key={ord.id || ordNum} className="order-card" onClick={() => loadOrderDetail(ordNum)}>
-                            <img src={ord.first_item_image || '/storage/products/tee-crew-front.jpg'} alt="Order item" className="order-card__img" />
+                            <img src={getImageUrl(ord.first_item_image || '/storage/products/tee-crew-front.jpg')} alt="Order item" className="order-card__img" />
                             <div className="order-card__info">
                               <span className="order-card__number">#{ordNum}</span>
                               <span className="order-card__date">{formatDate(ord.created_at)}</span>
@@ -304,7 +491,114 @@ export default function CustomerDashboard() {
             </div>
           )}
 
-          {/* TAB 2: PROFILE */}
+          {/* TAB 2: WISHLIST */}
+          {activeTab === 'wishlist' && (
+            <div className="animate-fade-in">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <h2>Saved Wishlist ({wishlistProducts.length})</h2>
+                <Link to="/wishlist" className="btn btn--outline btn--sm">Open Full Page</Link>
+              </div>
+              {loadingWishlist ? (
+                <Skeleton variant="product-grid" count={4} />
+              ) : wishlistProducts.length === 0 ? (
+                <div className="dashboard-empty">
+                  <p>No items in your wishlist yet.</p>
+                  <Link to="/shop" className="btn btn--primary">Explore Products</Link>
+                </div>
+              ) : (
+                <div className="product-grid">
+                  {wishlistProducts.map((p, idx) => (
+                    <ProductCard key={p.id} product={p} index={idx} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: SAVED ADDRESSES */}
+          {activeTab === 'addresses' && (
+            <div className="animate-fade-in dashboard-tab-panel">
+              <h2>Saved Addresses</h2>
+              {loadingAddresses ? (
+                <Skeleton variant="page" />
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+                  {addresses.map((addr) => (
+                    <div key={addr.id} style={{ padding: '14px', border: addr.is_default ? '2px solid #000' : '1px solid #e2e8f0', borderRadius: '10px', background: '#fff' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <strong>{addr.first_name} {addr.last_name}</strong>
+                        {addr.is_default && <span style={{ fontSize: '11px', background: '#000', color: '#fff', padding: '2px 8px', borderRadius: '999px' }}>Default</span>}
+                      </div>
+                      <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+                        {addr.address_line1}{addr.address_line2 ? `, ${addr.address_line2}` : ''}<br />
+                        {addr.city}, {addr.state} — {addr.postal_code}<br />
+                        Phone: {addr.phone || '—'}
+                      </p>
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                        {!addr.is_default && (
+                          <button type="button" className="btn btn--outline btn--sm" onClick={() => handleSetDefaultAddress(addr.id)}>
+                            Set Default
+                          </button>
+                        )}
+                        <button type="button" className="btn btn--ghost btn--sm" style={{ color: '#dc2626' }} onClick={() => handleDeleteAddress(addr.id)}>
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <h3 style={{ fontSize: '16px', marginBottom: '12px' }}>Add New Address</h3>
+              <form onSubmit={handleAddAddress} className="auth-form">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="input-group">
+                    <label className="input-label">First Name *</label>
+                    <input type="text" className="input" value={addrForm.first_name} onChange={(e) => setAddrForm({ ...addrForm, first_name: e.target.value })} required />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Last Name</label>
+                    <input type="text" className="input" value={addrForm.last_name} onChange={(e) => setAddrForm({ ...addrForm, last_name: e.target.value })} />
+                  </div>
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Phone *</label>
+                  <input type="tel" className="input" value={addrForm.phone} onChange={(e) => setAddrForm({ ...addrForm, phone: e.target.value })} required />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Address Line 1 *</label>
+                  <input type="text" className="input" value={addrForm.address_line1} onChange={(e) => setAddrForm({ ...addrForm, address_line1: e.target.value })} required />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Address Line 2</label>
+                  <input type="text" className="input" value={addrForm.address_line2} onChange={(e) => setAddrForm({ ...addrForm, address_line2: e.target.value })} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                  <div className="input-group">
+                    <label className="input-label">City *</label>
+                    <input type="text" className="input" value={addrForm.city} onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })} required />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">State *</label>
+                    <input type="text" className="input" value={addrForm.state} onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })} required />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">PIN Code *</label>
+                    <input type="text" maxLength={6} className="input" value={addrForm.postal_code} onChange={(e) => setAddrForm({ ...addrForm, postal_code: e.target.value.replace(/\D/g, '') })} required />
+                  </div>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', marginBottom: '12px' }}>
+                  <input type="checkbox" checked={addrForm.is_default} onChange={(e) => setAddrForm({ ...addrForm, is_default: e.target.checked })} />
+                  <span>Set as default shipping address</span>
+                </label>
+                <button type="submit" className="btn btn--primary" disabled={savingAddr}>
+                  {savingAddr ? 'Saving...' : 'Save Address'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 4: PROFILE */}
           {activeTab === 'profile' && (
             <div className="animate-fade-in dashboard-tab-panel">
               <h2>Edit Profile</h2>
@@ -314,38 +608,18 @@ export default function CustomerDashboard() {
                   <input type="email" className="input" value={user?.email || ''} disabled />
                   <span className="input-hint">Email cannot be changed</span>
                 </div>
-
                 <div className="input-group">
                   <label className="input-label">First Name</label>
-                  <input
-                    type="text"
-                    className="input"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                  />
+                  <input type="text" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                 </div>
-
                 <div className="input-group">
                   <label className="input-label">Last Name</label>
-                  <input
-                    type="text"
-                    className="input"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                  />
+                  <input type="text" className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} />
                 </div>
-
                 <div className="input-group">
                   <label className="input-label">Phone Number</label>
-                  <input
-                    type="tel"
-                    className="input"
-                    placeholder="+91 98765 43210"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
+                  <input type="tel" className="input" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
-
                 <button type="submit" className="btn btn--primary" disabled={updatingProfile}>
                   {updatingProfile ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -353,50 +627,33 @@ export default function CustomerDashboard() {
             </div>
           )}
 
-          {/* TAB 3: PASSWORD */}
+          {/* TAB 5: PASSWORD */}
           {activeTab === 'password' && (
             <div className="animate-fade-in dashboard-tab-panel">
               <h2>Change Password</h2>
               <form onSubmit={handleChangePassword} className="auth-form">
                 <div className="input-group">
                   <label className="input-label">Current Password</label>
-                  <input
-                    type="password"
-                    className="input"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    required
-                  />
+                  <input type="password" className="input" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
                 </div>
-
                 <div className="input-group">
                   <label className="input-label">New Password</label>
-                  <input
-                    type="password"
-                    className="input"
-                    placeholder="At least 6 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                  />
+                  <input type="password" className="input" placeholder="At least 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
                 </div>
-
                 <div className="input-group">
                   <label className="input-label">Confirm New Password</label>
-                  <input
-                    type="password"
-                    className="input"
-                    placeholder="Re-enter new password"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    required
-                  />
+                  <input type="password" className="input" placeholder="Re-enter new password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} required />
                 </div>
-
                 <button type="submit" className="btn btn--primary" disabled={changingPassword}>
                   {changingPassword ? 'Updating Password...' : 'Update Password'}
                 </button>
               </form>
+              <p style={{ marginTop: '14px', fontSize: '13px', color: '#64748b' }}>
+                Signed up via OTP or Guest Checkout without a password? Use{' '}
+                <Link to="/forgot-password" style={{ textDecoration: 'underline', color: '#0f172a' }}>
+                  Reset Password via Email
+                </Link>.
+              </p>
             </div>
           )}
         </main>

@@ -41,8 +41,8 @@ function ScrollSection({ children, className = '', ...props }) {
 }
 
 const SALE_BANNERS = [
-  { src: bannerMenswear, alt: 'Black Friday Sale - Shop Menswear - Min 30% Off', href: '/shop?gender=men' },
-  { src: bannerWomenswear, alt: 'Black Friday Sale - Shop Womenswear - Min 30% Off', href: '/shop?gender=women' },
+  { src: bannerMenswear, alt: 'Black Friday Sale - Shop Menswear - Min 30% Off', href: '/shop?category=men' },
+  { src: bannerWomenswear, alt: 'Black Friday Sale - Shop Womenswear - Min 30% Off', href: '/shop?category=women' },
 ];
 
 function SaleBannerSlider() {
@@ -70,15 +70,15 @@ function SaleBannerSlider() {
     <section className="sale-slider-section">
       <div className="sale-slider-track">
         {SALE_BANNERS.map((banner, idx) => (
-          <a
+          <Link
             key={idx}
-            href={banner.href}
+            to={banner.href}
             className={`sale-slide ${idx === current ? 'sale-slide--active' : ''}`}
             tabIndex={idx === current ? 0 : -1}
             aria-hidden={idx !== current}
           >
             <img src={banner.src} alt={banner.alt} className="sale-slide__img" />
-          </a>
+          </Link>
         ))}
       </div>
       <div className="sale-slider-dots">
@@ -280,24 +280,26 @@ export default function Home() {
         </div>
       </ScrollSection>
 
-      {/* 5. Customer Reviews (UNTOUCHED carousel) */}
-      <ScrollSection className="section section--reviews">
-        <div className="container">
-          <div className="section__header section__header--gaming-badge">
-            <div className="gaming-title-badge">
-              <span className="badge-slash">/</span>
-              <h2 className="badge-text">CUSTOMER REVIEWS</h2>
-              <div className="badge-trail-line" />
+      {/* 5. Customer Reviews */}
+      {reviews.length > 0 && (
+        <ScrollSection className="section section--reviews">
+          <div className="container">
+            <div className="section__header section__header--gaming-badge">
+              <div className="gaming-title-badge">
+                <span className="badge-slash">/</span>
+                <h2 className="badge-text">CUSTOMER REVIEWS</h2>
+                <div className="badge-trail-line" />
+              </div>
+              <p className="section__subtitle">
+                Read genuine experiences and honest feedback from our valued customers who love the quality and comfort of our products.
+              </p>
             </div>
-            <p className="section__subtitle">
-              Read genuine experiences and honest feedback from our valued customers who love the quality and comfort of our products.
-            </p>
+            <Suspense fallback={<Skeleton variant="product-grid" count={3} />}>
+              <ReviewCarousel reviews={reviews} />
+            </Suspense>
           </div>
-          <Suspense fallback={<Skeleton variant="product-grid" count={3} />}>
-            <ReviewCarousel reviews={reviews} />
-          </Suspense>
-        </div>
-      </ScrollSection>
+        </ScrollSection>
+      )}
 
       {/* 6. Feature and Customer Showcase */}
       <ScrollSection>

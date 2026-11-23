@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { supabase } from '../config/supabase.js';
-import { cached } from '../utils/cache.js';
+import { cached, invalidateCache } from '../utils/cache.js';
 
 const router = Router();
 const PRODUCTS_TTL = 60 * 1000; // 1 minute
@@ -13,29 +14,81 @@ router.get('/', async (req, res) => {
       limit = 12,
       category,
       collection,
+      gender,
       search,
       sort = 'newest',
       min_price,
       max_price,
+      minPrice,
+      maxPrice,
       availability,
+      sale,
+      size,
+      color,
+      rating,
       tag,
       featured,
+      slugs,
     } = req.query;
 
-    const pageNum = parseInt(page);
-    const limitNum = parseInt(limit);
+    const effMinPrice = min_price || minPrice || '';
+    const effMaxPrice = max_price || maxPrice || '';
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit) || 12));
     const offset = (pageNum - 1) * limitNum;
 
-    const cacheKey = `products:list:${JSON.stringify({ pageNum, limitNum, category, collection, search, sort, min_price, max_price, availability, tag, featured })}`;
+    const cacheKey = `products:list:${JSON.stringify({
+      pageNum, limitNum, category, collection, gender, search, sort,
+      effMinPrice, effMaxPrice, availability, sale, size, color, rating, tag, featured, slugs,
+    })}`;
 
     const payload = await cached(cacheKey, PRODUCTS_TTL, async () => {
+      // Optional variant filter (size / color)
+      let variantProductIds = null;
+      if (size || color) {
+        let vQuery = supabase.from('product_variants').select('product_id');
+        if (size) {
+          vQuery = vQuery.eq('type', 'size').ilike('value', size.trim());
+        }
+        if (color) {
+          vQuery = vQuery.eq('type', 'color').ilike('value', `%${color.trim()}%`);
+        }
+        const { data: vRows } = await vQuery;
+        variantProductIds = [...new Set((vRows || []).map((r) => r.product_id))];
+        if (variantProductIds.length === 0 && !color) {
+          return {
+            products: [],
+            pagination: { page: pageNum, limit: limitNum, total: 0, pages: 0 },
+          };
+        }
+      }
+
       let query = supabase
         .from('product_list_view')
-        .select('id, title, slug, description, price, compare_at_price, sku, stock, is_featured, tags, created_at, category_name, category_slug, collection_name, primary_image, secondary_image, avg_rating, review_count', { count: 'exact' })
+        .select('id, title, slug, description, price, compare_at_price, sku, stock, is_featured, tags, created_at, category_name, category_slug, collection_name, collection_slug, primary_image, secondary_image, avg_rating, review_count', { count: 'exact' })
         .eq('is_active', true);
+
+      if (slugs) {
+        const slugArr = String(slugs).split(',').map((s) => s.trim()).filter(Boolean);
+        if (slugArr.length === 0) {
+          return { products: [], pagination: { page: 1, limit: limitNum, total: 0, pages: 0 } };
+        }
+        query = query.in('slug', slugArr);
+      }
+
+      if (variantProductIds && variantProductIds.length > 0) {
+        query = query.in('id', variantProductIds);
+      } else if (color) {
+        query = query.or(`tags.ilike.%${color.trim()}%,title.ilike.%${color.trim()}%`);
+      }
 
       if (category) {
         query = query.eq('category_slug', category);
+      }
+
+      if (gender) {
+        const g = gender.toLowerCase().trim();
+        query = query.or(`category_slug.eq.${g},tags.ilike.%${g}%,title.ilike.%${g}%`);
       }
 
       if (collection) {
@@ -47,12 +100,20 @@ router.get('/', async (req, res) => {
         query = query.or(`title.ilike.${term},description.ilike.${term},tags.ilike.${term}`);
       }
 
-      if (min_price) {
-        query = query.gte('price', parseFloat(min_price));
+      if (effMinPrice) {
+        query = query.gte('price', parseFloat(effMinPrice));
       }
 
-      if (max_price) {
-        query = query.lte('price', parseFloat(max_price));
+      if (effMaxPrice) {
+        query = query.lte('price', parseFloat(effMaxPrice));
+      }
+
+      if (sale === 'true' || sale === '1') {
+        query = query.not('compare_at_price', 'is', null);
+      }
+
+      if (rating) {
+        query = query.gte('avg_rating', parseFloat(rating));
       }
 
       if (availability === 'in_stock') {
@@ -89,11 +150,34 @@ router.get('/', async (req, res) => {
         case 'oldest':
           query = query.order('created_at', { ascending: true });
           break;
+        case 'rating_desc':
+          query = query.order('avg_rating', { ascending: false }).order('review_count', { ascending: false });
+          break;
         case 'bestseller':
+        case 'bestsellers':
           query = query.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
           break;
         default:
           query = query.order('created_at', { ascending: false });
+      }
+
+      // If filtering by sale=true, filter compare_at_price > price accurately
+      if (sale === 'true' || sale === '1') {
+        const { data: allSaleCandidates, error } = await query;
+        if (error) throw error;
+        const discounted = (allSaleCandidates || []).filter(
+          (p) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price)
+        );
+        const total = discounted.length;
+        return {
+          products: discounted.slice(offset, offset + limitNum),
+          pagination: {
+            page: pageNum,
+            limit: limitNum,
+            total,
+            pages: Math.ceil(total / limitNum),
+          },
+        };
       }
 
       query = query.range(offset, offset + limitNum - 1);
@@ -315,6 +399,77 @@ router.get('/:slug', async (req, res) => {
   } catch (err) {
     console.error('[Products] Detail error:', err.message);
     res.status(500).json({ error: 'Failed to fetch product' });
+  }
+});
+
+// POST /api/products/:slug/reviews — Submit customer review
+router.post('/:slug/reviews', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const { rating, comment, user_name } = req.body;
+
+    const numRating = parseInt(rating, 10);
+    if (!numRating || numRating < 1 || numRating > 5) {
+      return res.status(400).json({ error: 'Rating must be between 1 and 5 stars' });
+    }
+    if (!comment || comment.trim().length < 5) {
+      return res.status(400).json({ error: 'Please write at least 5 characters in your review' });
+    }
+
+    const { data: product, error: prodErr } = await supabase
+      .from('products')
+      .select('id')
+      .eq('slug', slug)
+      .single();
+
+    if (prodErr || !product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    let userId = null;
+    let reviewerName = (user_name || '').trim();
+    const authHeader = req.headers['authorization'];
+    const token = (authHeader && authHeader.split(' ')[1]) || req.cookies?.token;
+
+    if (token && process.env.JWT_SECRET) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        userId = decoded.id;
+        if (!reviewerName) {
+          reviewerName = [decoded.first_name, decoded.last_name].filter(Boolean).join(' ') || 'Verified Customer';
+        }
+      } catch { /* ignore */ }
+    }
+
+    if (!reviewerName) {
+      return res.status(400).json({ error: 'Please enter your name' });
+    }
+
+    const { data: review, error } = await supabase
+      .from('reviews')
+      .insert({
+        product_id: product.id,
+        user_id: userId,
+        user_name: reviewerName,
+        rating: numRating,
+        comment: comment.trim(),
+        is_approved: true,
+      })
+      .select('id, user_name, rating, comment, created_at')
+      .single();
+
+    if (error) throw error;
+
+    invalidateCache('products:');
+    invalidateCache('settings:reviews');
+
+    res.status(201).json({
+      message: 'Thank you! Your review has been published.',
+      review,
+    });
+  } catch (err) {
+    console.error('[Products] Submit review error:', err.message);
+    res.status(500).json({ error: 'Failed to submit review' });
   }
 });
 

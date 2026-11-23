@@ -17,14 +17,22 @@ export default function Shop() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const search = searchParams.get('search') || '';
-  const sort = searchParams.get('sort') || 'newest';
+  const rawSort = searchParams.get('sort') || 'newest';
+  const sort = rawSort === 'bestsellers' ? 'bestseller' : rawSort;
   const category = urlCategory || searchParams.get('category') || '';
-  const min_price = searchParams.get('min_price') || '';
-  const max_price = searchParams.get('max_price') || '';
+  const gender = searchParams.get('gender') || '';
+  const collection = searchParams.get('collection') || '';
+  const sale = searchParams.get('sale') || '';
+  const size = searchParams.get('size') || '';
+  const color = searchParams.get('color') || '';
+  const rating = searchParams.get('rating') || '';
+  const min_price = searchParams.get('min_price') || searchParams.get('minPrice') || '';
+  const max_price = searchParams.get('max_price') || searchParams.get('maxPrice') || '';
   const availability = searchParams.get('availability') || '';
-  const page = parseInt(searchParams.get('page') || '1');
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const limit = parseInt(searchParams.get('limit') || '12', 10);
 
-  const filters = { category, min_price, max_price, availability, search, sort, page };
+  const filters = { category, gender, collection, sale, size, color, rating, min_price, max_price, availability, search, sort, page, limit };
 
   useEffect(() => {
     api.get('/categories')
@@ -37,13 +45,19 @@ export default function Shop() {
     try {
       const queryParams = new URLSearchParams();
       if (category) queryParams.set('category', category);
+      if (gender) queryParams.set('gender', gender);
+      if (collection) queryParams.set('collection', collection);
+      if (sale) queryParams.set('sale', sale);
+      if (size) queryParams.set('size', size);
+      if (color) queryParams.set('color', color);
+      if (rating) queryParams.set('rating', rating);
       if (search) queryParams.set('search', search);
       if (sort) queryParams.set('sort', sort);
       if (min_price) queryParams.set('min_price', min_price);
       if (max_price) queryParams.set('max_price', max_price);
       if (availability) queryParams.set('availability', availability);
       queryParams.set('page', page);
-      queryParams.set('limit', 12);
+      queryParams.set('limit', limit);
 
       const res = await api.get(`/products?${queryParams.toString()}`);
       setProducts(res.products || []);
@@ -53,7 +67,7 @@ export default function Shop() {
     } finally {
       setLoading(false);
     }
-  }, [category, search, sort, min_price, max_price, availability, page]);
+  }, [category, gender, collection, sale, size, color, rating, search, sort, min_price, max_price, availability, page, limit]);
 
   useEffect(() => {
     fetchProducts();
@@ -66,6 +80,8 @@ export default function Shop() {
       newParams.set(key, value);
     } else {
       newParams.delete(key);
+      if (key === 'max_price') newParams.delete('maxPrice');
+      if (key === 'min_price') newParams.delete('minPrice');
     }
     if (key !== 'page') {
       newParams.set('page', '1');
@@ -79,12 +95,23 @@ export default function Shop() {
     setSearchParams(newParams);
   };
 
+  const hasFilters = category || gender || collection || sale || size || color || rating || min_price || max_price || availability || search;
+  const pageTitle = search
+    ? `Search results for "${search}"`
+    : sale === 'true'
+    ? 'Sale & Offers'
+    : collection
+    ? collection.replace(/-/g, ' ').toUpperCase()
+    : category
+    ? category.replace(/-/g, ' ').toUpperCase()
+    : gender
+    ? gender.toUpperCase()
+    : 'Shop All';
+
   return (
     <div className="shop-page container">
       <div className="shop-page__header">
-        <h1 className="text-h1">
-          {search ? `Search results for "${search}"` : category ? `${category.toUpperCase()}` : 'Shop All'}
-        </h1>
+        <h1 className="text-h1">{pageTitle}</h1>
         <p className="shop-page__count">
           Showing {products.length} of {pagination.total} products
         </p>
@@ -98,34 +125,87 @@ export default function Shop() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
-          Filters {category || min_price || max_price || availability ? '(Active)' : ''}
+          Filters {hasFilters ? '(Active)' : ''}
         </button>
 
-        <div className="shop-page__sort">
-          <label htmlFor="shop-sort-select" className="shop-page__sort-label">Sort:</label>
-          <select
-            id="shop-sort-select"
-            className="input input--sm shop-page__sort-select"
-            value={sort}
-            onChange={(e) => updateParam('sort', e.target.value)}
-          >
-            <option value="newest">Newest First</option>
-            <option value="bestseller">Best Sellers</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="name_asc">Name: A to Z</option>
-            <option value="name_desc">Name: Z to A</option>
-          </select>
+        <div className="shop-page__sort" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <label htmlFor="shop-limit-select" className="shop-page__sort-label">Show:</label>
+            <select
+              id="shop-limit-select"
+              className="input input--sm shop-page__sort-select"
+              value={limit}
+              onChange={(e) => updateParam('limit', e.target.value)}
+            >
+              <option value="12">12</option>
+              <option value="24">24</option>
+              <option value="48">48</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <label htmlFor="shop-sort-select" className="shop-page__sort-label">Sort:</label>
+            <select
+              id="shop-sort-select"
+              className="input input--sm shop-page__sort-select"
+              value={sort}
+              onChange={(e) => updateParam('sort', e.target.value)}
+            >
+              <option value="newest">Newest First</option>
+              <option value="bestseller">Best Sellers</option>
+              <option value="rating_desc">Top Rated</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name_asc">Name: A to Z</option>
+              <option value="name_desc">Name: Z to A</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      {(category || min_price || max_price || availability || search) && (
+      {hasFilters && (
         <div className="shop-page__active-filters">
           <span className="active-filters__label">Active filters:</span>
           {category && (
             <span className="active-filter-pill">
               Category: {category}
               <button onClick={() => updateParam('category', '')}>✕</button>
+            </span>
+          )}
+          {gender && (
+            <span className="active-filter-pill">
+              Gender: {gender}
+              <button onClick={() => updateParam('gender', '')}>✕</button>
+            </span>
+          )}
+          {collection && (
+            <span className="active-filter-pill">
+              Collection: {collection}
+              <button onClick={() => updateParam('collection', '')}>✕</button>
+            </span>
+          )}
+          {sale === 'true' && (
+            <span className="active-filter-pill">
+              On Sale
+              <button onClick={() => updateParam('sale', '')}>✕</button>
+            </span>
+          )}
+          {size && (
+            <span className="active-filter-pill">
+              Size: {size}
+              <button onClick={() => updateParam('size', '')}>✕</button>
+            </span>
+          )}
+          {color && (
+            <span className="active-filter-pill">
+              Color: {color}
+              <button onClick={() => updateParam('color', '')}>✕</button>
+            </span>
+          )}
+          {rating && (
+            <span className="active-filter-pill">
+              {rating}★ &amp; above
+              <button onClick={() => updateParam('rating', '')}>✕</button>
             </span>
           )}
           {(min_price || max_price) && (

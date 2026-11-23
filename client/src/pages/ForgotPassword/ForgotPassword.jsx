@@ -6,6 +6,7 @@ import '../Login/Login.css';
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [simulatedResetUrl, setSimulatedResetUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,7 +21,8 @@ export default function ForgotPassword() {
 
     setLoading(true);
     try {
-      await api.post('/auth/forgot-password', { email });
+      const res = await api.post('/auth/forgot-password', { email });
+      if (res.simulatedResetUrl) setSimulatedResetUrl(res.simulatedResetUrl);
       setSubmitted(true);
     } catch (err) {
       setError(err.message || 'Failed to send reset email');
@@ -61,6 +63,11 @@ export default function ForgotPassword() {
               <p style={{ fontSize: '13.5px', color: '#64748b', lineHeight: 1.6, margin: '0 0 24px' }}>
                 If an account exists for <strong>{email}</strong>, you will receive password reset instructions shortly.
               </p>
+              {simulatedResetUrl && (
+                <div className="auth-alert-info" style={{ marginBottom: '16px', wordBreak: 'break-all' }}>
+                  <span>🔗 Dev Reset Link: <a href={simulatedResetUrl} style={{ textDecoration: 'underline', fontWeight: 600 }}>Open Reset Page</a></span>
+                </div>
+              )}
               <Link to="/login" className="auth-btn-primary" style={{ textDecoration: 'none' }}>
                 Back to Sign In
               </Link>

@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../utils/api';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import './Collections.css';
 
-const TABS = [
+const CURATED_TABS = [
   { id: 'all', label: 'All Collections' },
   { id: 'accessories', label: 'Accessories' },
   { id: 'shoes', label: 'Shoes & Footwear' },
@@ -24,6 +25,7 @@ const isBagProduct = (p) =>
 export default function Collections() {
   const [activeTab, setActiveTab] = useState('all');
   const [products, setProducts] = useState([]);
+  const [dbCollections, setDbCollections] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,24 +33,14 @@ export default function Collections() {
     async function loadCollections() {
       setLoading(true);
       try {
-        // Fetch accessories + men/women footwear & bags
-        const [accRes, allRes] = await Promise.all([
-          api.get('/products?category=accessories&limit=40&sort=newest'),
+        const [colRes, allRes] = await Promise.all([
+          api.get('/collections').catch(() => ({ collections: [] })),
           api.get('/products?limit=100&sort=newest'),
         ]);
 
-        const map = new Map();
-        for (const p of accRes.products || []) {
-          map.set(p.id, p);
-        }
-        for (const p of allRes.products || []) {
-          if (isShoeProduct(p) || isBagProduct(p) || p.category_slug === 'accessories') {
-            map.set(p.id, p);
-          }
-        }
-
         if (mounted) {
-          setProducts(Array.from(map.values()));
+          setDbCollections(colRes.collections || []);
+          setProducts(allRes.products || []);
         }
       } catch (err) {
         console.error('Failed to load collections:', err);
@@ -63,7 +55,19 @@ export default function Collections() {
     };
   }, []);
 
+  const allTabs = useMemo(() => {
+    const colTabs = dbCollections.map((c) => ({
+      id: `col:${c.slug}`,
+      label: `${c.name}${c.product_count ? ` (${c.product_count})` : ''}`,
+    }));
+    return [...CURATED_TABS, ...colTabs];
+  }, [dbCollections]);
+
   const filteredProducts = useMemo(() => {
+    if (activeTab.startsWith('col:')) {
+      const slug = activeTab.slice(4);
+      return products.filter((p) => p.collection_slug === slug);
+    }
     if (activeTab === 'shoes') {
       return products.filter(isShoeProduct);
     }
@@ -73,7 +77,7 @@ export default function Collections() {
     if (activeTab === 'accessories') {
       return products.filter((p) => p.category_slug === 'accessories' && !isShoeProduct(p) && !isBagProduct(p));
     }
-    return products;
+    return products.filter((p) => isShoeProduct(p) || isBagProduct(p) || p.category_slug === 'accessories' || p.collection_slug);
   }, [products, activeTab]);
 
   return (
@@ -85,11 +89,11 @@ export default function Collections() {
           <div className="badge-trail-line" />
         </div>
         <p className="collections-subtitle">
-          Explore our curated Accessories, Shoes &amp; Footwear, and Bags &amp; Backpacks collection.
+          Explore our seasonal drops, Accessories, Shoes &amp; Footwear, and Bags &amp; Backpacks collections.
         </p>
 
         <div className="collections-tabs" role="tablist" aria-label="Collection categories">
-          {TABS.map((tab) => (
+          {allTabs.map((tab) => (
             <button
               key={tab.id}
               role="tab"
@@ -108,9 +112,14 @@ export default function Collections() {
       ) : filteredProducts.length === 0 ? (
         <div className="collections-empty">
           <h3>No products found in this collection</h3>
-          <button className="btn btn--secondary" onClick={() => setActiveTab('all')}>
-            View All Collections
-          </button>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '12px' }}>
+            <button className="btn btn--secondary" onClick={() => setActiveTab('all')}>
+              View All Collections
+            </button>
+            <Link to="/shop" className="btn btn--primary">
+              Browse Full Shop
+            </Link>
+          </div>
         </div>
       ) : (
         <>

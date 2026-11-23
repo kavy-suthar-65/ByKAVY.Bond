@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { api } from '../../utils/api';
 import SearchBar from '../SearchBar/SearchBar';
 import MobileNav from './MobileNav';
 import MegaMenu from './MegaMenu';
@@ -56,7 +58,7 @@ const NAV_LINKS = [
   },
   {
     id: 'mans',
-    label: 'MANS',
+    label: 'MEN',
     path: '/shop?category=men',
     isSpecialButton: true,
     icon: (
@@ -70,7 +72,7 @@ const NAV_LINKS = [
   },
   {
     id: 'womans',
-    label: 'WOMANS',
+    label: 'WOMEN',
     path: '/shop?category=women',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -96,7 +98,14 @@ const NAV_LINKS = [
 export default function Header() {
   const { itemCount, toggleCart } = useCart();
   const { user, isAuthenticated } = useAuth();
+  const { getSetting } = useTheme();
+  const { wishlistCount } = useWishlist();
   const location = useLocation();
+
+  const freeShippingThreshold = Number(getSetting('shipping', 'free_shipping_threshold', '1999')).toLocaleString('en-IN');
+  const annoEnabled = getSetting('announcement', 'announcement_enabled', '0') === '1';
+  const annoText = getSetting('announcement', 'announcement_text', '');
+  const annoLink = getSetting('announcement', 'announcement_link', '');
 
   const accountLink = isAuthenticated
     ? (user?.role === 'admin' ? '/kavy-admin-x7' : '/account')
@@ -107,7 +116,14 @@ export default function Header() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [categories, setCategories] = useState([]);
-  
+
+  // Fetch real categories for MegaMenu
+  useEffect(() => {
+    api.get('/categories')
+      .then((res) => setCategories(res.categories || []))
+      .catch(() => { });
+  }, []);
+
   // Hover & 2-second timeout state for bottom pill bars
   const [bottomBarsVisible, setBottomBarsVisible] = useState(false);
   const hideTimerRef = useRef(null);
@@ -176,9 +192,19 @@ export default function Header() {
       {/* ─── 1. TOP NOTICE STRIP (White & Black Theme) ─── */}
       <div className="top-notice-strip">
         <div className="top-notice-content">
-          <span>Free shipping on orders above Rs. 1,999</span>
-          <span className="notice-divider">|</span>
-          <span>Delivery across India</span>
+          {annoEnabled && annoText ? (
+            annoLink ? (
+              <Link to={annoLink} style={{ color: 'inherit', textDecoration: 'none' }}>{annoText}</Link>
+            ) : (
+              <span>{annoText}</span>
+            )
+          ) : (
+            <>
+              <span>Free shipping on orders above Rs. {freeShippingThreshold}</span>
+              <span className="notice-divider">|</span>
+              <span>Delivery across India</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -260,10 +286,10 @@ export default function Header() {
           {/* RIGHT ACTION ICONS */}
           <div className="navbar-actions">
             <Link
-              to="/page/track-order"
+              to="/track-order"
               className="navbar-icon-btn"
-              title="Delivery Status"
-              aria-label="Delivery Tracking"
+              title="Track Order"
+              aria-label="Track Order"
             >
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="1" y="3" width="15" height="13" />
@@ -271,6 +297,21 @@ export default function Header() {
                 <circle cx="5.5" cy="18.5" r="2.5" />
                 <circle cx="18.5" cy="18.5" r="2.5" />
               </svg>
+            </Link>
+
+            <Link
+              to="/wishlist"
+              className="navbar-icon-btn navbar-cart-btn"
+              title="Wishlist"
+              aria-label={`Wishlist (${wishlistCount} items)`}
+              id="header-wishlist-btn"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              {wishlistCount > 0 && (
+                <span className="navbar-cart-badge">{wishlistCount}</span>
+              )}
             </Link>
 
             <button

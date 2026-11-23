@@ -194,3 +194,135 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
 
   return { success: true, live: false, simulatedOtp: otp };
 }
+
+/**
+ * Generic HTML email sender with graceful console fallback
+ */
+export async function sendEmail({ to, subject, html, logTitle = 'BYKAVY EMAIL' }) {
+  const normalizedEmail = String(to || '').toLowerCase().trim();
+  if (!normalizedEmail) return { success: false, live: false };
+
+  const transporter = getTransporter();
+  if (transporter) {
+    try {
+      const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+      await transporter.sendMail({
+        from: `"ByKAVY.in" <${fromEmail}>`,
+        to: normalizedEmail,
+        subject,
+        html,
+      });
+      return { success: true, live: true };
+    } catch (err) {
+      console.error(`[Email Service] Failed to send "${subject}":`, err.message);
+    }
+  }
+
+  console.log(`\n📧 [${logTitle}] To: ${normalizedEmail} | Subject: ${subject}`);
+  return { success: true, live: false };
+}
+
+/**
+ * Send Password Reset Email
+ */
+export async function sendPasswordResetEmail({ to, resetUrl }) {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+      </div>
+      <div style="padding: 28px 24px; color: #1e293b;">
+        <h2 style="margin-top: 0;">Reset Your Password</h2>
+        <p style="font-size: 14px; line-height: 1.6; color: #475569;">
+          We received a request to reset the password for your ByKAVY.in account. Click the button below to choose a new password. This link expires in 30 minutes.
+        </p>
+        <div style="text-align: center; margin: 28px 0;">
+          <a href="${resetUrl}" style="display: inline-block; background: #000; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+            Reset Password
+          </a>
+        </div>
+        <p style="font-size: 12px; color: #64748b; word-break: break-all;">
+          If the button doesn't work, copy and paste this link: ${resetUrl}
+        </p>
+      </div>
+    </div>
+  `;
+
+  const res = await sendEmail({
+    to,
+    subject: 'Reset your ByKAVY.in password',
+    html,
+    logTitle: 'PASSWORD RESET',
+  });
+  if (!res.live) {
+    console.log(`🔗 Reset Link: ${resetUrl}\n`);
+  }
+  return { ...res, resetUrl };
+}
+
+/**
+ * Send Order Confirmation Email
+ */
+export async function sendOrderConfirmationEmail({ to, orderNumber, customerName, total, items = [], paymentMethod = 'cod' }) {
+  const rows = items
+    .map(
+      (i) =>
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #eee;">${i.title}${i.variant_info ? ` (${i.variant_info})` : ''} × ${i.quantity}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;">₹${Number(i.total || i.price * i.quantity).toLocaleString('en-IN')}</td></tr>`
+    )
+    .join('');
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+      </div>
+      <div style="padding: 28px 24px; color: #1e293b;">
+        <h2 style="margin-top: 0;">Order Confirmed — #${orderNumber}</h2>
+        <p style="font-size: 14px; color: #475569;">Hi ${customerName || 'Customer'}, thank you for shopping with ByKAVY.in!</p>
+        <table style="width:100%; border-collapse:collapse; margin: 18px 0; font-size: 14px;">
+          ${rows}
+          <tr>
+            <td style="padding: 12px 0; font-weight: 700;">Total (${String(paymentMethod).toUpperCase()})</td>
+            <td style="padding: 12px 0; font-weight: 700; text-align: right;">₹${Number(total || 0).toLocaleString('en-IN')}</td>
+          </tr>
+        </table>
+        <p style="font-size: 13px; color: #64748b;">We will notify you once your order is packed and dispatched.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Order Confirmed #${orderNumber} — ByKAVY.in`,
+    html,
+    logTitle: 'ORDER CONFIRMATION',
+  });
+}
+
+/**
+ * Send Order Status / Shipping Update Email
+ */
+export async function sendOrderStatusEmail({ to, orderNumber, status, trackingNumber }) {
+  const statusLabel = String(status || '').replace(/_/g, ' ').toUpperCase();
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+      </div>
+      <div style="padding: 28px 24px; color: #1e293b;">
+        <h2 style="margin-top: 0;">Order #${orderNumber} Update</h2>
+        <p style="font-size: 14px; color: #475569;">
+          Your order status has been updated to: <strong>${statusLabel}</strong>.
+        </p>
+        ${trackingNumber ? `<p style="font-size: 14px; background: #f8fafc; padding: 12px; border-radius: 8px;">AWB / Courier Tracking: <strong>${trackingNumber}</strong></p>` : ''}
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Order #${orderNumber} is ${statusLabel} — ByKAVY.in`,
+    html,
+    logTitle: 'ORDER UPDATE',
+  });
+}

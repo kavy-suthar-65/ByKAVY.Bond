@@ -1,23 +1,46 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../Toast/Toast';
+import { api } from '../../utils/api';
 import siteLogoWhite from '../../Assets/logo-white.png';
+import featShippingImg from '../../Assets/features/feature-shipping.jpg';
+import featReturnsImg from '../../Assets/features/feature-returns.jpg';
+import featPaymentsImg from '../../Assets/features/feature-payments.jpg';
+import featTrackingImg from '../../Assets/features/feature-tracking.jpg';
+import featQualityImg from '../../Assets/features/feature-quality.jpg';
+import featSupportImg from '../../Assets/features/feature-support.jpg';
 import './Footer.css';
 
 export default function Footer() {
-  const { siteName } = useTheme();
+  const { siteName, getSetting } = useTheme();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('idle');
 
-  const handleNewsletterSubmit = (e) => {
+  const freeShippingThreshold = Number(getSetting('shipping', 'free_shipping_threshold', '1999')).toLocaleString('en-IN');
+  const contactPhone = getSetting('general', 'contact_phone', '+91 98765 43210');
+  const contactEmail = getSetting('general', 'contact_email', 'support@bykavy.in');
+  const storeAddress = getSetting('general', 'address', 'Surat, Gujarat — 395006');
+  const instaUrl = getSetting('social', 'instagram_url', 'https://instagram.com/bykavy');
+  const fbUrl = getSetting('social', 'facebook_url', 'https://facebook.com/bykavy');
+  const ytUrl = getSetting('social', 'youtube_url', 'https://youtube.com/@bykavy');
+  const pinUrl = getSetting('social', 'pinterest_url', 'https://pinterest.com/bykavy');
+
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
     setNewsletterStatus('loading');
-    setTimeout(() => {
+    try {
+      await api.post('/contact/newsletter', { email: email.trim() });
       setNewsletterStatus('success');
+      toast.success('Subscribed to ByKAVY updates!');
       setEmail('');
       setTimeout(() => setNewsletterStatus('idle'), 4000);
-    }, 600);
+    } catch (err) {
+      setNewsletterStatus('idle');
+      toast.error(err.message || 'Subscription failed');
+    }
   };
 
   return (
@@ -77,261 +100,324 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* ─── 2. Shop Smarter. Live Better. Trust Section ─── */}
-      <div className="footer-trust">
+      {/* ─── 2. Shop Smarter. Live Better. — 6 Core Features Showcase ─── */}
+      <section className="footer-trust" aria-label="ByKAVY Store Features">
+        <div className="footer-trust__ambient" aria-hidden="true" />
+
         <div className="footer-trust__header">
           <div className="gaming-title-badge gaming-title-badge--center">
             <span className="badge-slash">/</span>
             <h3 className="badge-text">SHOP SMARTER. LIVE BETTER.</h3>
             <div className="badge-trail-line" />
           </div>
-          <p className="footer-trust__subtitle">Your one-stop destination for the latest fashion trends.</p>
+          <p className="footer-trust__subtitle">
+            Everything built into <strong>ByKAVY.in</strong> for effortless style, trusted checkout, and fast pan-India delivery.
+          </p>
         </div>
 
         <div className="footer-trust__grid">
 
-          {/* Free Shipping — 3D Truck */}
-          <div className="footer-trust__item trust-slide" style={{"--delay":"0s"}}>
-            <div className="trust-icon-wrap">
-              <svg viewBox="0 0 100 80" width="90" height="72" xmlns="http://www.w3.org/2000/svg">
+          {/* 1. Free & Fast Pan-India Shipping */}
+          <article className="footer-trust__card footer-trust__card--shipping">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featShippingImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--shipping" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">PAN-INDIA DELIVERY</span>
+              <span className="footer-trust__num">01</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--shipping" viewBox="0 0 110 86" width="96" height="76">
                 <defs>
-                  <linearGradient id="t3dTrailer" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fb923c"/>
-                    <stop offset="50%" stopColor="#f97316"/>
-                    <stop offset="100%" stopColor="#c2410c"/>
+                  <linearGradient id="ft-ship-box" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#fb923c" />
+                    <stop offset="100%" stopColor="#ea580c" />
                   </linearGradient>
-                  <linearGradient id="t3dTrailerTop" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fdba74"/>
-                    <stop offset="100%" stopColor="#fb923c"/>
+                  <linearGradient id="ft-ship-cab" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#0284c7" />
                   </linearGradient>
-                  <linearGradient id="t3dCab" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#60a5fa"/>
-                    <stop offset="50%" stopColor="#3b82f6"/>
-                    <stop offset="100%" stopColor="#1d4ed8"/>
-                  </linearGradient>
-                  <linearGradient id="t3dWindow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#bfdbfe"/>
-                    <stop offset="100%" stopColor="#93c5fd"/>
-                  </linearGradient>
-                  <filter id="t3dSoft"><feGaussianBlur in="SourceGraphic" stdDeviation="0.5"/></filter>
-                  <filter id="t3dShadow">
-                    <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000" floodOpacity="0.25"/>
-                  </filter>
                 </defs>
-                {/* Ground shadow */}
-                <ellipse cx="45" cy="72" rx="42" ry="5" fill="rgba(0,0,0,0.08)"/>
-                {/* Trailer body */}
-                <rect x="2" y="22" width="55" height="40" rx="4" fill="url(#t3dTrailer)" filter="url(#t3dShadow)"/>
-                {/* Trailer top highlight */}
-                <rect x="2" y="22" width="55" height="14" rx="4" fill="url(#t3dTrailerTop)"/>
-                <rect x="2" y="34" width="55" height="2" fill="rgba(255,255,255,0.08)"/>
-                {/* Trailer panel lines */}
-                <line x1="20" y1="24" x2="20" y2="60" stroke="rgba(194,65,12,0.3)" strokeWidth="0.8"/>
-                <line x1="38" y1="24" x2="38" y2="60" stroke="rgba(194,65,12,0.3)" strokeWidth="0.8"/>
-                {/* Top specular */}
-                <rect x="4" y="23" width="51" height="5" rx="2" fill="rgba(255,255,255,0.2)"/>
-                {/* FREE label */}
-                <rect x="12" y="40" width="30" height="12" rx="3" fill="rgba(0,0,0,0.3)"/>
-                <text x="27" y="50" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize="9" fontWeight="900" fill="#ffffff" letterSpacing="0.08em">FREE</text>
-                {/* Cab */}
-                <rect x="57" y="32" width="34" height="30" rx="5" fill="url(#t3dCab)" filter="url(#t3dShadow)"/>
-                {/* Cab top specular */}
-                <rect x="58" y="33" width="32" height="6" rx="3" fill="rgba(255,255,255,0.18)"/>
-                {/* Windshield */}
-                <rect x="60" y="35" width="16" height="13" rx="3" fill="url(#t3dWindow)"/>
-                <rect x="60" y="35" width="16" height="4" rx="2" fill="rgba(255,255,255,0.4)"/>
-                {/* Headlight */}
-                <rect x="82" y="43" width="7" height="6" rx="2" fill="#fbbf24"/>
-                <rect x="83" y="44" width="5" height="2" rx="1" fill="#fef3c7"/>
-                {/* Front bumper */}
-                <rect x="82" y="56" width="8" height="4" rx="1.5" fill="#94a3b8"/>
-                {/* Wheels with 3D depth */}
-                <circle cx="18" cy="64" r="9" fill="#1e293b"/>
-                <circle cx="18" cy="64" r="7" fill="#334155"/>
-                <circle cx="18" cy="64" r="4" fill="#64748b"/>
-                <circle cx="18" cy="64" r="2" fill="#94a3b8"/>
-                <ellipse cx="18" cy="64" rx="1" ry="0.5" fill="#cbd5e1"/>
-                <circle cx="74" cy="64" r="9" fill="#1e293b"/>
-                <circle cx="74" cy="64" r="7" fill="#334155"/>
-                <circle cx="74" cy="64" r="4" fill="#64748b"/>
-                <circle cx="74" cy="64" r="2" fill="#94a3b8"/>
-                <ellipse cx="74" cy="64" rx="1" ry="0.5" fill="#cbd5e1"/>
+                {/* Animated dashed road */}
+                <line x1="6" y1="74" x2="104" y2="74" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
+                <line className="ship-road-dash" x1="10" y1="74" x2="100" y2="74" stroke="#f97316" strokeWidth="2.5" strokeDasharray="8 10" strokeLinecap="round" />
+                {/* Speed wind streaks */}
+                <line className="ship-streak ship-streak--1" x1="4" y1="28" x2="18" y2="28" stroke="#fb923c" strokeWidth="2.5" strokeLinecap="round" />
+                <line className="ship-streak ship-streak--2" x1="0" y1="38" x2="15" y2="38" stroke="#fdba74" strokeWidth="2" strokeLinecap="round" />
+                <line className="ship-streak ship-streak--3" x1="6" y1="48" x2="18" y2="48" stroke="#fb923c" strokeWidth="2" strokeLinecap="round" />
+                {/* Truck chassis */}
+                <g className="ship-truck-body">
+                  <rect x="20" y="20" width="48" height="38" rx="6" fill="url(#ft-ship-box)" />
+                  <rect x="23" y="23" width="42" height="8" rx="3" fill="rgba(255,255,255,0.22)" />
+                  <rect x="29" y="36" width="30" height="13" rx="3.5" fill="rgba(15,23,42,0.28)" />
+                  <text x="44" y="46" textAnchor="middle" fontFamily="sans-serif" fontSize="8.5" fontWeight="900" fill="#ffffff" letterSpacing="0.08em">FREE</text>
+                  <path d="M68 29 H86 C91 29 95 33 96 38 L98 52 C98 55 96 58 92 58 H68 Z" fill="url(#ft-ship-cab)" />
+                  <path d="M72 33 H84 C87 33 89 35 90 38 L91 44 H72 Z" fill="#e0f2fe" />
+                  <rect x="92" y="47" width="6" height="4.5" rx="1.5" fill="#fde047" />
+                  <rect x="18" y="56" width="81" height="4" rx="2" fill="#334155" />
+                </g>
+                {/* Spinning wheels */}
+                <g className="ship-wheel ship-wheel--rear">
+                  <circle cx="36" cy="63" r="9.5" fill="#0f172a" />
+                  <circle cx="36" cy="63" r="5" fill="#94a3b8" />
+                  <line x1="36" y1="58" x2="36" y2="68" stroke="#0f172a" strokeWidth="1.6" />
+                  <line x1="31" y1="63" x2="41" y2="63" stroke="#0f172a" strokeWidth="1.6" />
+                </g>
+                <g className="ship-wheel ship-wheel--front">
+                  <circle cx="82" cy="63" r="9.5" fill="#0f172a" />
+                  <circle cx="82" cy="63" r="5" fill="#94a3b8" />
+                  <line x1="82" y1="58" x2="82" y2="68" stroke="#0f172a" strokeWidth="1.6" />
+                  <line x1="77" y1="63" x2="87" y2="63" stroke="#0f172a" strokeWidth="1.6" />
+                </g>
               </svg>
             </div>
-            <h4 className="footer-trust__item-title">Free Shipping</h4>
-            <p className="footer-trust__item-desc">On Orders Above ₹999</p>
-          </div>
+            <h4 className="footer-trust__item-title">Free Express Shipping</h4>
+            <p className="footer-trust__item-desc">
+              Free shipping on orders above ₹{freeShippingThreshold} with fast dispatch within 24–48 hours across India.
+            </p>
+          </article>
 
-          {/* Easy Returns — 3D Recycling Arrows */}
-          <div className="footer-trust__item trust-slide" style={{"--delay":"0.15s"}}>
-            <div className="trust-icon-wrap">
-              <svg viewBox="0 0 80 80" width="80" height="80" xmlns="http://www.w3.org/2000/svg">
+          {/* 2. 7-Day Easy Returns & Size Exchange */}
+          <article className="footer-trust__card footer-trust__card--returns">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featReturnsImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--returns" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">7-DAY WINDOW</span>
+              <span className="footer-trust__num">02</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--returns" viewBox="0 0 90 90" width="84" height="84">
                 <defs>
-                  <linearGradient id="r3dArrow1" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#4ade80"/>
-                    <stop offset="50%" stopColor="#22c55e"/>
-                    <stop offset="100%" stopColor="#15803d"/>
+                  <linearGradient id="ft-ret-ring" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#4ade80" />
+                    <stop offset="100%" stopColor="#16a34a" />
                   </linearGradient>
-                  <linearGradient id="r3dArrow2" x1="1" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#86efac"/>
-                    <stop offset="50%" stopColor="#4ade80"/>
-                    <stop offset="100%" stopColor="#16a34a"/>
+                  <linearGradient id="ft-ret-box" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fef3c7" />
+                    <stop offset="100%" stopColor="#f59e0b" />
                   </linearGradient>
-                  <linearGradient id="r3dArrow3" x1="0.5" y1="1" x2="0.5" y2="0">
-                    <stop offset="0%" stopColor="#166534"/>
-                    <stop offset="100%" stopColor="#22c55e"/>
-                  </linearGradient>
-                  <filter id="r3dShadow">
-                    <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#15803d" floodOpacity="0.3"/>
-                  </filter>
-                  <filter id="r3dGlow">
-                    <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#22c55e" floodOpacity="0.2"/>
-                  </filter>
                 </defs>
-                {/* Outer glow ring */}
-                <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(34,197,94,0.08)" strokeWidth="6"/>
-                {/* Top right arrow */}
-                <path d="M40 12 C55 12 66 22 66 36" fill="none" stroke="url(#r3dArrow1)" strokeWidth="8" strokeLinecap="round" filter="url(#r3dShadow)"/>
-                {/* Top right highlight */}
-                <path d="M42 13 C54 14 63 22 64 34" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"/>
-                <polygon points="66,22 68,40 54,32" fill="url(#r3dArrow1)"/>
-                <polygon points="66,24 67,36 57,31" fill="rgba(255,255,255,0.15)"/>
-                {/* Bottom left arrow */}
-                <path d="M40 68 C25 68 14 58 14 44" fill="none" stroke="url(#r3dArrow2)" strokeWidth="8" strokeLinecap="round" filter="url(#r3dShadow)"/>
-                <path d="M38 67 C26 66 17 58 16 46" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"/>
-                <polygon points="14,58 12,40 26,48" fill="url(#r3dArrow2)"/>
-                <polygon points="14,56 13,44 23,47" fill="rgba(255,255,255,0.15)"/>
-                {/* Center circle 3D */}
-                <circle cx="40" cy="40" r="10" fill="url(#r3dArrow3)" filter="url(#r3dGlow)"/>
-                <circle cx="40" cy="40" r="7" fill="#22c55e"/>
-                <ellipse cx="40" cy="37" rx="5" ry="3" fill="rgba(255,255,255,0.25)"/>
-                <circle cx="40" cy="40" r="3.5" fill="#166534"/>
-                <circle cx="40" cy="40" r="2" fill="#22c55e"/>
-                <ellipse cx="40" cy="39" rx="1.2" ry="0.8" fill="rgba(255,255,255,0.4)"/>
+                {/* Rotating return arrows */}
+                <g className="returns-orbit">
+                  <path d="M45 11 A34 34 0 0 1 77 35" fill="none" stroke="url(#ft-ret-ring)" strokeWidth="6" strokeLinecap="round" />
+                  <polygon points="78,24 81,39 67,35" fill="#16a34a" />
+                  <path d="M45 79 A34 34 0 0 1 13 55" fill="none" stroke="url(#ft-ret-ring)" strokeWidth="6" strokeLinecap="round" />
+                  <polygon points="12,66 9,51 23,55" fill="#22c55e" />
+                </g>
+                {/* Center parcel */}
+                <g className="returns-box">
+                  <rect x="29" y="30" width="32" height="30" rx="6" fill="url(#ft-ret-box)" stroke="#d97706" strokeWidth="1.5" />
+                  <path d="M29 39 H61" stroke="#b45309" strokeWidth="2" />
+                  <rect x="41" y="30" width="8" height="12" rx="1.5" fill="#ffffff" opacity="0.7" />
+                  <text x="45" y="54" textAnchor="middle" fontFamily="sans-serif" fontSize="9.5" fontWeight="900" fill="#78350f">7D</text>
+                </g>
               </svg>
             </div>
-            <h4 className="footer-trust__item-title">Easy Returns</h4>
-            <p className="footer-trust__item-desc">Within 7 Days</p>
-          </div>
+            <h4 className="footer-trust__item-title">7-Day Easy Returns</h4>
+            <p className="footer-trust__item-desc">
+              Wrong fit? Request an instant size exchange or doorstep pickup return within 7 days.
+            </p>
+          </article>
 
-          {/* Secure Payments — 3D Shield */}
-          <div className="footer-trust__item trust-slide" style={{"--delay":"0.3s"}}>
-            <div className="trust-icon-wrap">
-              <svg viewBox="0 0 80 90" width="72" height="82" xmlns="http://www.w3.org/2000/svg">
+          {/* 3. Secure Payments & COD */}
+          <article className="footer-trust__card footer-trust__card--payments">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featPaymentsImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--payments" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">UPI • CARDS • COD</span>
+              <span className="footer-trust__num">03</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--payments" viewBox="0 0 90 90" width="84" height="84">
                 <defs>
-                  <linearGradient id="s3dOuter" x1="0.5" y1="0" x2="0.5" y2="1">
-                    <stop offset="0%" stopColor="#fbbf24"/>
-                    <stop offset="30%" stopColor="#d97706"/>
-                    <stop offset="100%" stopColor="#78350f"/>
+                  <linearGradient id="ft-pay-shield" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#60a5fa" />
+                    <stop offset="100%" stopColor="#1d4ed8" />
                   </linearGradient>
-                  <linearGradient id="s3dInner" x1="0.3" y1="0" x2="0.7" y2="1">
-                    <stop offset="0%" stopColor="#60a5fa"/>
-                    <stop offset="30%" stopColor="#3b82f6"/>
-                    <stop offset="100%" stopColor="#1e3a8a"/>
+                  <linearGradient id="ft-pay-gold" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fde047" />
+                    <stop offset="100%" stopColor="#d97706" />
                   </linearGradient>
-                  <linearGradient id="s3dShine" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="rgba(255,255,255,0.35)"/>
-                    <stop offset="100%" stopColor="rgba(255,255,255,0)"/>
-                  </linearGradient>
-                  <filter id="s3dShadow">
-                    <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#78350f" floodOpacity="0.35"/>
-                  </filter>
+                  <clipPath id="ft-pay-clip">
+                    <path d="M45 14 L71 25 V47 C71 63 59 74 45 80 C31 74 19 63 19 47 V25 Z" />
+                  </clipPath>
                 </defs>
-                {/* Ground shadow */}
-                <ellipse cx="40" cy="86" rx="26" ry="4" fill="rgba(0,0,0,0.06)"/>
-                {/* Outer shield — gold border */}
-                <path d="M40 4 L72 18 L72 46 C72 66 56 78 40 84 C24 78 8 66 8 46 L8 18 Z" fill="url(#s3dOuter)" filter="url(#s3dShadow)"/>
-                {/* Gold edge highlight */}
-                <path d="M40 6 L70 19 L70 22 C60 18 50 15 40 15 Z" fill="rgba(255,255,255,0.2)"/>
-                {/* Inner shield — blue */}
-                <path d="M40 12 L64 23 L64 46 C64 62 52 72 40 78 C28 72 16 62 16 46 L16 23 Z" fill="url(#s3dInner)"/>
-                {/* Blue shine */}
-                <path d="M40 14 L62 24 L62 30 C52 26 44 22 40 22 Z" fill="url(#s3dShine)"/>
-                {/* Left edge bevel */}
-                <path d="M16 24 L18 25 L18 46 C18 60 28 70 40 76 L40 78 C28 72 16 62 16 46 Z" fill="rgba(0,0,0,0.12)"/>
+                {/* Outer shield */}
+                <path d="M45 8 L77 21 V47 C77 67 62 79 45 86 C28 79 13 67 13 47 V21 Z" fill="url(#ft-pay-gold)" />
+                {/* Inner blue shield */}
+                <path d="M45 14 L71 25 V47 C71 63 59 74 45 80 C31 74 19 63 19 47 V25 Z" fill="url(#ft-pay-shield)" />
+                {/* Animated security scanner beam */}
+                <g clipPath="url(#ft-pay-clip)">
+                  <rect className="pay-scan-beam" x="15" y="14" width="60" height="10" fill="rgba(255,255,255,0.32)" />
+                </g>
                 {/* Checkmark */}
-                <polyline points="27,46 36,56 56,34" fill="none" stroke="#ffffff" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points="27,44 36,54 56,32" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                {/* Green verified badge */}
-                <circle cx="62" cy="18" r="12" fill="#15803d" stroke="#ffffff" strokeWidth="2.5"/>
-                <circle cx="62" cy="18" r="10" fill="#22c55e"/>
-                <ellipse cx="62" cy="15" rx="6" ry="3.5" fill="rgba(255,255,255,0.2)"/>
-                <polyline points="57,18 60.5,22 68,13" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline className="pay-check" points="32,48 41,57 59,37" fill="none" stroke="#ffffff" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+                {/* Verified pulse badge */}
+                <circle className="pay-badge-halo" cx="70" cy="20" r="11" fill="#22c55e" opacity="0.35" />
+                <circle cx="70" cy="20" r="9.5" fill="#16a34a" stroke="#ffffff" strokeWidth="2" />
+                <polyline points="65.5,20 68.5,23 74.5,17" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h4 className="footer-trust__item-title">Secure Payments</h4>
-            <p className="footer-trust__item-desc">100% Safe</p>
-          </div>
+            <h4 className="footer-trust__item-title">100% Secure Payments</h4>
+            <p className="footer-trust__item-desc">
+              Pay safely via UPI, Cards, NetBanking &amp; Razorpay — or choose Cash on Delivery at checkout.
+            </p>
+          </article>
 
-          {/* 24/7 Support — 3D Headset */}
-          <div className="footer-trust__item trust-slide" style={{"--delay":"0.45s"}}>
-            <div className="trust-icon-wrap">
-              <svg viewBox="0 0 80 80" width="80" height="80" xmlns="http://www.w3.org/2000/svg">
+          {/* 4. Live Order Tracking */}
+          <article className="footer-trust__card footer-trust__card--tracking">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featTrackingImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--tracking" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">LIVE AWB UPDATES</span>
+              <span className="footer-trust__num">04</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--tracking" viewBox="0 0 90 90" width="84" height="84">
                 <defs>
-                  <linearGradient id="h3dArc" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#fdba74"/>
-                    <stop offset="50%" stopColor="#f97316"/>
-                    <stop offset="100%" stopColor="#c2410c"/>
+                  <linearGradient id="ft-trk-card" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#f1f5f9" />
+                    <stop offset="100%" stopColor="#e2e8f0" />
                   </linearGradient>
-                  <linearGradient id="h3dCupL" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fb923c"/>
-                    <stop offset="50%" stopColor="#f97316"/>
-                    <stop offset="100%" stopColor="#c2410c"/>
+                  <linearGradient id="ft-trk-pin" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#a855f7" />
+                    <stop offset="100%" stopColor="#6d28d9" />
                   </linearGradient>
-                  <linearGradient id="h3dCupInner" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fed7aa"/>
-                    <stop offset="100%" stopColor="#fdba74"/>
-                  </linearGradient>
-                  <linearGradient id="h3dMic" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6b7280"/>
-                    <stop offset="100%" stopColor="#374151"/>
-                  </linearGradient>
-                  <filter id="h3dShadow">
-                    <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#c2410c" floodOpacity="0.25"/>
-                  </filter>
                 </defs>
-                {/* Ground shadow */}
-                <ellipse cx="40" cy="74" rx="22" ry="4" fill="rgba(0,0,0,0.06)"/>
-                {/* Head arc — 3D thick */}
-                <path d="M14 42 C14 22 25 8 40 8 C55 8 66 22 66 42" fill="none" stroke="url(#h3dArc)" strokeWidth="7" strokeLinecap="round" filter="url(#h3dShadow)"/>
-                {/* Arc highlight */}
-                <path d="M16 40 C16 22 27 10 40 10 C53 10 64 22 64 40" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeLinecap="round"/>
-                {/* Left ear cup — outer */}
-                <rect x="6" y="38" width="14" height="24" rx="7" fill="url(#h3dCupL)" filter="url(#h3dShadow)"/>
-                <rect x="6" y="38" width="14" height="6" rx="4" fill="rgba(255,255,255,0.15)"/>
-                {/* Left ear cup — inner pad */}
-                <rect x="9" y="42" width="8" height="16" rx="4" fill="url(#h3dCupInner)"/>
-                <rect x="10" y="43" width="6" height="4" rx="2" fill="rgba(255,255,255,0.3)"/>
-                {/* Right ear cup — outer */}
-                <rect x="60" y="38" width="14" height="24" rx="7" fill="url(#h3dCupL)" filter="url(#h3dShadow)"/>
-                <rect x="60" y="38" width="14" height="6" rx="4" fill="rgba(255,255,255,0.15)"/>
-                {/* Right ear cup — inner pad */}
-                <rect x="63" y="42" width="8" height="16" rx="4" fill="url(#h3dCupInner)"/>
-                <rect x="64" y="43" width="6" height="4" rx="2" fill="rgba(255,255,255,0.3)"/>
-                {/* Mic arm */}
-                <path d="M20 60 Q20 72 38 72" fill="none" stroke="url(#h3dMic)" strokeWidth="3.5" strokeLinecap="round"/>
-                <path d="M21 59 Q22 70 37 71" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" strokeLinecap="round"/>
-                {/* Mic head */}
-                <rect x="34" y="68" width="10" height="8" rx="4" fill="url(#h3dMic)"/>
-                <rect x="35" y="69" width="8" height="3" rx="1.5" fill="#9ca3af"/>
-                <rect x="36" y="69.5" width="6" height="1.5" rx="0.75" fill="rgba(255,255,255,0.2)"/>
-                {/* Mic grille dots */}
-                <circle cx="37" cy="73" r="0.6" fill="#6b7280"/>
-                <circle cx="39" cy="73" r="0.6" fill="#6b7280"/>
-                <circle cx="41" cy="73" r="0.6" fill="#6b7280"/>
-                {/* Online badge — 3D */}
-                <circle cx="62" cy="14" r="12" fill="#15803d" stroke="#ffffff" strokeWidth="2.5"/>
-                <circle cx="62" cy="14" r="10" fill="#22c55e"/>
-                <ellipse cx="62" cy="11" rx="6" ry="3.5" fill="rgba(255,255,255,0.2)"/>
-                <polyline points="57,14 60.5,18 68,9" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+                {/* Map base */}
+                <rect x="12" y="18" width="66" height="54" rx="12" fill="url(#ft-trk-card)" stroke="#cbd5e1" strokeWidth="1.5" />
+                {/* Animated route line */}
+                <path d="M24 58 C34 58 34 34 48 38 C56 40 58 50 65 44" fill="none" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
+                <path className="trk-route-flow" d="M24 58 C34 58 34 34 48 38 C56 40 58 50 65 44" fill="none" stroke="#7c3aed" strokeWidth="4" strokeDasharray="6 7" strokeLinecap="round" />
+                {/* Origin dot */}
+                <circle cx="24" cy="58" r="5" fill="#0f172a" />
+                <circle cx="24" cy="58" r="2" fill="#ffffff" />
+                {/* Radar pulse rings */}
+                <circle className="trk-radar-ring trk-radar-ring--1" cx="65" cy="43" r="8" fill="none" stroke="#8b5cf6" strokeWidth="2" />
+                <circle className="trk-radar-ring trk-radar-ring--2" cx="65" cy="43" r="8" fill="none" stroke="#a855f7" strokeWidth="1.5" />
+                {/* Floating GPS pin */}
+                <g className="trk-pin-float">
+                  <path d="M65 13 C57.5 13 52 18.8 52 26 C52 35 65 46 65 46 C65 46 78 35 78 26 C78 18.8 72.5 13 65 13 Z" fill="url(#ft-trk-pin)" />
+                  <circle cx="65" cy="25.5" r="4.8" fill="#ffffff" />
+                </g>
               </svg>
             </div>
-            <h4 className="footer-trust__item-title">24/7 Support</h4>
-            <p className="footer-trust__item-desc">Always Here</p>
-          </div>
+            <h4 className="footer-trust__item-title">Live Order Tracking</h4>
+            <p className="footer-trust__item-desc">
+              Follow every order step-by-step with real-time AWB tracking, SMS &amp; WhatsApp alerts.
+            </p>
+          </article>
+
+          {/* 5. Handpicked Quality & Fabrics */}
+          <article className="footer-trust__card footer-trust__card--quality">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featQualityImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--quality" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">CURATED CRAFT</span>
+              <span className="footer-trust__num">05</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--quality" viewBox="0 0 90 90" width="84" height="84">
+                <defs>
+                  <linearGradient id="ft-qlt-gem" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#fda4af" />
+                    <stop offset="50%" stopColor="#f43f5e" />
+                    <stop offset="100%" stopColor="#be123c" />
+                  </linearGradient>
+                  <linearGradient id="ft-qlt-top" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ffe4e6" />
+                    <stop offset="100%" stopColor="#fb7185" />
+                  </linearGradient>
+                </defs>
+                {/* Faceted Diamond Badge */}
+                <g className="qlt-gem-body">
+                  <polygon points="27,24 63,24 76,41 45,74 14,41" fill="url(#ft-qlt-gem)" />
+                  <polygon points="27,24 63,24 55,41 35,41" fill="url(#ft-qlt-top)" />
+                  <polygon points="27,24 35,41 14,41" fill="#fb7185" />
+                  <polygon points="63,24 76,41 55,41" fill="#e11d48" />
+                  <polygon points="35,41 55,41 45,74" fill="rgba(255,255,255,0.2)" />
+                  <line x1="14" y1="41" x2="76" y2="41" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
+                </g>
+                {/* Twinkling sparkles */}
+                <path className="qlt-star qlt-star--1" d="M74 12 L76 17 L81 19 L76 21 L74 26 L72 21 L67 19 L72 17 Z" fill="#f43f5e" />
+                <path className="qlt-star qlt-star--2" d="M16 14 L17.5 18 L21.5 19.5 L17.5 21 L16 25 L14.5 21 L10.5 19.5 L14.5 18 Z" fill="#fbbf24" />
+                <path className="qlt-star qlt-star--3" d="M75 62 L76.5 65.5 L80 67 L76.5 68.5 L75 72 L73.5 68.5 L70 67 L73.5 65.5 Z" fill="#fb7185" />
+              </svg>
+            </div>
+            <h4 className="footer-trust__item-title">Handpicked Quality</h4>
+            <p className="footer-trust__item-desc">
+              Surat-crafted fabrics and trendsetting fits, multi-checked for comfort before every dispatch.
+            </p>
+          </article>
+
+          {/* 6. 24/7 WhatsApp & Styling Support */}
+          <article className="footer-trust__card footer-trust__card--support">
+            <div className="footer-trust__bg" aria-hidden="true">
+              <img src={featSupportImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--support" loading="lazy" decoding="async" />
+              <div className="footer-trust__scrim" />
+            </div>
+            <div className="footer-trust__card-top">
+              <span className="footer-trust__tag">WHATSAPP &amp; CHAT</span>
+              <span className="footer-trust__num">06</span>
+            </div>
+            <div className="trust-icon-stage" aria-hidden="true">
+              <div className="trust-icon-orb" />
+              <svg className="feat-svg feat-svg--support" viewBox="0 0 90 90" width="84" height="84">
+                <defs>
+                  <linearGradient id="ft-sup-arc" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#2dd4bf" />
+                    <stop offset="100%" stopColor="#0f766e" />
+                  </linearGradient>
+                  <linearGradient id="ft-sup-bubble" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#14b8a6" />
+                    <stop offset="100%" stopColor="#0d9488" />
+                  </linearGradient>
+                </defs>
+                {/* Gentle swaying headset */}
+                <g className="sup-headset">
+                  <path d="M18 46 C18 26 30 14 45 14 C60 14 72 26 72 46" fill="none" stroke="url(#ft-sup-arc)" strokeWidth="6.5" strokeLinecap="round" />
+                  <rect x="11" y="42" width="13" height="22" rx="6.5" fill="#0f766e" />
+                  <rect x="14" y="46" width="7" height="14" rx="3.5" fill="#99f6e4" />
+                  <rect x="66" y="42" width="13" height="22" rx="6.5" fill="#0f766e" />
+                  <rect x="69" y="46" width="7" height="14" rx="3.5" fill="#99f6e4" />
+                  <path d="M24 62 Q25 74 44 74" fill="none" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" />
+                  <rect x="41" y="70" width="11" height="7" rx="3.5" fill="#0f172a" />
+                </g>
+                {/* Live chat bubble with typing dots */}
+                <g className="sup-bubble">
+                  <rect x="29" y="34" width="32" height="22" rx="10" fill="url(#ft-sup-bubble)" stroke="#ffffff" strokeWidth="2" />
+                  <polygon points="36,54 32,61 42,55" fill="#0d9488" />
+                  <circle className="sup-dot sup-dot--1" cx="38" cy="45" r="2.2" fill="#ffffff" />
+                  <circle className="sup-dot sup-dot--2" cx="45" cy="45" r="2.2" fill="#ffffff" />
+                  <circle className="sup-dot sup-dot--3" cx="52" cy="45" r="2.2" fill="#ffffff" />
+                </g>
+                {/* Live online indicator */}
+                <circle className="sup-online-ring" cx="72" cy="20" r="8" fill="#22c55e" opacity="0.35" />
+                <circle cx="72" cy="20" r="5" fill="#22c55e" stroke="#ffffff" strokeWidth="2" />
+              </svg>
+            </div>
+            <h4 className="footer-trust__item-title">24/7 Instant Support</h4>
+            <p className="footer-trust__item-desc">
+              Need size advice or order help? Reach our support team anytime on WhatsApp or email.
+            </p>
+          </article>
 
         </div>
-      </div>
+      </section>
 
       {/* ─── 3. Main 5-Column Footer ─── */}
       <div className="footer-main-wrapper">
@@ -347,29 +433,37 @@ export default function Footer() {
                 Fashion that speaks your style. Shop the latest trends from Surat, delivered across India.
               </p>
               <div className="footer-social">
-                <a href="https://instagram.com/bykavy" target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Instagram">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                  </svg>
-                </a>
-                <a href="https://facebook.com/bykavy" target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Facebook">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                  </svg>
-                </a>
-                <a href="https://youtube.com/@bykavy" target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="YouTube">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19.1c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
-                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#000000" />
-                  </svg>
-                </a>
-                <a href="https://pinterest.com/bykavy" target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Pinterest">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2C6.48 2 2 6.48 2 12c0 4.25 2.67 7.87 6.42 9.31-.09-.78-.17-1.99.04-2.84.18-.78 1.2-5.1 1.2-5.1s-.31-.61-.31-1.51c0-1.42.82-2.48 1.84-2.48.87 0 1.29.65 1.29 1.43 0 .87-.56 2.18-.84 3.39-.24 1.01.5 1.83 1.49 1.83 1.79 0 3.17-1.89 3.17-4.61 0-2.41-1.73-4.1-4.21-4.1-2.87 0-4.55 2.15-4.55 4.37 0 .87.33 1.79.75 2.3.08.1.09.19.07.29l-.28 1.13c-.04.19-.15.23-.35.14-1.31-.61-2.13-2.53-2.13-4.07 0-3.31 2.41-6.36 6.94-6.36 3.65 0 6.48 2.6 6.48 6.07 0 3.62-2.28 6.53-5.45 6.53-1.06 0-2.06-.55-2.4-1.2l-.65 2.49c-.24.91-.88 2.05-1.32 2.74.99.31 2.04.47 3.13.47 5.52 0 10-4.48 10-10S17.52 2 12 2z" />
-                  </svg>
-                </a>
+                {instaUrl && (
+                  <a href={instaUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Instagram">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                  </a>
+                )}
+                {fbUrl && (
+                  <a href={fbUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Facebook">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                    </svg>
+                  </a>
+                )}
+                {ytUrl && (
+                  <a href={ytUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="YouTube">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19.1c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
+                      <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#000000" />
+                    </svg>
+                  </a>
+                )}
+                {pinUrl && (
+                  <a href={pinUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Pinterest">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2C6.48 2 2 6.48 2 12c0 4.25 2.67 7.87 6.42 9.31-.09-.78-.17-1.99.04-2.84.18-.78 1.2-5.1 1.2-5.1s-.31-.61-.31-1.51c0-1.42.82-2.48 1.84-2.48.87 0 1.29.65 1.29 1.43 0 .87-.56 2.18-.84 3.39-.24 1.01.5 1.83 1.49 1.83 1.79 0 3.17-1.89 3.17-4.61 0-2.41-1.73-4.1-4.21-4.1-2.87 0-4.55 2.15-4.55 4.37 0 .87.33 1.79.75 2.3.08.1.09.19.07.29l-.28 1.13c-.04.19-.15.23-.35.14-1.31-.61-2.13-2.53-2.13-4.07 0-3.31 2.41-6.36 6.94-6.36 3.65 0 6.48 2.6 6.48 6.07 0 3.62-2.28 6.53-5.45 6.53-1.06 0-2.06-.55-2.4-1.2l-.65 2.49c-.24.91-.88 2.05-1.32 2.74.99.31 2.04.47 3.13.47 5.52 0 10-4.48 10-10S17.52 2 12 2z" />
+                    </svg>
+                  </a>
+                )}
               </div>
               <div className="footer-store-badge">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
@@ -402,7 +496,9 @@ export default function Footer() {
                 <li><Link to="/page/about" className="footer-link">About Us</Link></li>
                 <li><Link to="/contact" className="footer-link">Contact</Link></li>
                 <li><Link to="/page/faqs" className="footer-link">FAQs</Link></li>
-                <li><Link to="/page/track-order" className="footer-link">Track Order</Link></li>
+                <li><Link to="/track-order" className="footer-link">Track Order</Link></li>
+                <li><Link to="/wishlist" className="footer-link">My Wishlist</Link></li>
+                <li><Link to="/cart" className="footer-link">Shopping Cart</Link></li>
               </ul>
             </div>
 
@@ -431,7 +527,7 @@ export default function Footer() {
                   <div className="footer-contact__info">
                     <span className="footer-contact__label">Phone / WhatsApp</span>
                     <span className="footer-contact__value">
-                      <a href="tel:+919876543210">+91 98765 43210</a>
+                      <a href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`}>{contactPhone}</a>
                     </span>
                   </div>
                 </li>
@@ -445,7 +541,7 @@ export default function Footer() {
                   <div className="footer-contact__info">
                     <span className="footer-contact__label">Email Support</span>
                     <span className="footer-contact__value">
-                      <a href="mailto:support@bykavy.in">support@bykavy.in</a>
+                      <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
                     </span>
                   </div>
                 </li>
@@ -470,7 +566,7 @@ export default function Footer() {
                   </div>
                   <div className="footer-contact__info">
                     <span className="footer-contact__label">Our Store</span>
-                    <span className="footer-contact__value">Surat, Gujarat — 395006</span>
+                    <span className="footer-contact__value">{storeAddress}</span>
                   </div>
                 </li>
               </ul>

@@ -43,6 +43,11 @@ export async function seedDatabase() {
       { name: 'Dresses', slug: 'dresses', description: 'Stunning dresses for every occasion', image: '/storage/products/cat-dresses.jpg', position: 6 },
       { name: 'Accessories', slug: 'accessories', description: 'Complete your look', image: '/storage/products/cat-accessories.jpg', position: 7 },
       { name: 'Outerwear', slug: 'outerwear', description: 'Jackets, coats & more', image: '/storage/products/cat-outerwear.jpg', position: 8 },
+      { name: 'Shoes', slug: 'shoes', description: 'Sneakers, loafers & footwear', image: '/storage/products/cat-shoes.jpg', position: 9 },
+      { name: 'Shorts', slug: 'shorts', description: 'Casual & tailored shorts', image: '/storage/products/cat-shorts.jpg', position: 10 },
+      { name: 'Bags', slug: 'bags', description: 'Totes, backpacks & wallets', image: '/storage/products/cat-bags.jpg', position: 11 },
+      { name: 'Ethnic Wear', slug: 'ethnic', description: 'Modern & classic ethnic wear', image: '/storage/products/cat-ethnic.jpg', position: 12 },
+      { name: 'Activewear', slug: 'activewear', description: 'Performance & athleisure', image: '/storage/products/cat-activewear.jpg', position: 13 },
     ];
 
     const { data: insertedCategories } = await supabase.from('categories').insert(categories).select('id, slug');
@@ -255,7 +260,7 @@ export async function seedDatabase() {
       { key: 'color_warning', value: '#111111', group_name: 'theme' },
       { key: 'color_danger', value: '#C1121F', group_name: 'theme' },
       { key: 'maintenance_mode', value: '0', group_name: 'general' },
-      { key: 'free_shipping_threshold', value: '2000', group_name: 'shipping' },
+      { key: 'free_shipping_threshold', value: '1999', group_name: 'shipping' },
       { key: 'default_shipping_cost', value: '99', group_name: 'shipping' },
       { key: 'razorpay_enabled', value: '0', group_name: 'payment' },
       { key: 'cashfree_enabled', value: '0', group_name: 'payment' },
@@ -270,12 +275,14 @@ export async function seedDatabase() {
 
     // ── Default Static Pages ──────────────────────
     const pages = [
-      { title: 'About Us', slug: 'about', content: '<h2>About KAVY</h2><p>We believe in premium quality clothing that does not compromise on style or sustainability.</p>', is_published: true },
-      { title: 'Contact Us', slug: 'contact', content: '<h2>Get In Touch</h2><p>We\'d love to hear from you. Reach out via email or phone.</p>', is_published: true },
-      { title: 'Shipping Policy', slug: 'shipping-policy', content: '<h2>Shipping Policy</h2><p>Free shipping on orders over ₹2,000. Standard delivery: 5-7 business days.</p>', is_published: true },
-      { title: 'Return Policy', slug: 'return-policy', content: '<h2>Return Policy</h2><p>Easy returns within 14 days of delivery.</p>', is_published: true },
-      { title: 'Privacy Policy', slug: 'privacy-policy', content: '<h2>Privacy Policy</h2><p>Your privacy is important to us.</p>', is_published: true },
-      { title: 'Terms of Service', slug: 'terms-of-service', content: '<h2>Terms of Service</h2><p>By using our website you agree to these terms.</p>', is_published: true },
+      { title: 'About Us', slug: 'about', content: '<h2>About ByKAVY.in</h2><p>We believe in premium quality clothing crafted with care in Surat, India, without compromising on style or sustainability.</p>', is_published: true },
+      { title: 'Contact Us', slug: 'contact', content: '<h2>Get In Touch</h2><p>We\'d love to hear from you. Reach out via email, WhatsApp, or the contact form below.</p>', is_published: true },
+      { title: 'Shipping Policy', slug: 'shipping-policy', content: '<h2>Shipping Policy</h2><p>Free shipping on orders above ₹1,999. Standard delivery across India: 2–5 business days.</p>', is_published: true },
+      { title: 'Return & Refund Policy', slug: 'refund-policy', content: '<h2>Return & Refund Policy</h2><p>Easy 7-day returns and instant size exchanges with doorstep pickup.</p>', is_published: true },
+      { title: 'Privacy Policy', slug: 'privacy-policy', content: '<h2>Privacy Policy</h2><p>Your privacy and data security are our top priority.</p>', is_published: true },
+      { title: 'Terms & Conditions', slug: 'terms-and-conditions', content: '<h2>Terms & Conditions</h2><p>By using ByKAVY.in you agree to these terms and conditions.</p>', is_published: true },
+      { title: 'Help Center & FAQs', slug: 'faqs', content: '<h2>Frequently Asked Questions</h2><p>Find quick answers about shipping, sizing, payments, and 7-day returns.</p>', is_published: true },
+      { title: 'Track Your Order', slug: 'track-order', content: '<h2>Track Your Order</h2><p>Enter your Order Number and Email or Phone below to see live order status.</p>', is_published: true },
     ];
 
     await supabase.from('pages').upsert(pages, { onConflict: 'slug' });

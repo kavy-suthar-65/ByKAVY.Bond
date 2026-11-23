@@ -5,6 +5,19 @@ import { cached } from '../utils/cache.js';
 const router = Router();
 const SETTINGS_TTL = 2 * 60 * 1000; // 2 minutes
 
+const SAFE_PAYMENT_KEYS = new Set([
+  'razorpay_enabled',
+  'razorpay_mode',
+  'cashfree_enabled',
+  'cashfree_env',
+  'phonepe_enabled',
+  'phonepe_env',
+  'cod_enabled',
+  'cod_min_order',
+  'cod_max_order',
+  'cod_charge',
+]);
+
 // GET /api/settings & /api/settings/public — Public settings (no auth required)
 const getPublicSettings = async (req, res) => {
   try {
@@ -12,12 +25,16 @@ const getPublicSettings = async (req, res) => {
       const { data: settings, error } = await supabase
         .from('settings')
         .select('key, value, group_name')
-        .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement']);
+        .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement', 'payment']);
 
       if (error) throw error;
 
       const out = {};
       for (const s of (settings || [])) {
+        // Never expose secret API keys publicly
+        if (s.group_name === 'payment' && !SAFE_PAYMENT_KEYS.has(s.key)) {
+          continue;
+        }
         if (!out[s.group_name]) out[s.group_name] = {};
         out[s.group_name][s.key] = s.value;
       }

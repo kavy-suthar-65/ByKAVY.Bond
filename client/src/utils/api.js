@@ -1,12 +1,15 @@
 // ─── API Client for Express Backend ─────────────────────────────
-const API_BASE = (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '') + '/api';
-export const ASSET_SERVER_URL = import.meta.env.VITE_API_URL || '';
+const DEFAULT_PROD_API_URL = 'https://bykavy-in.onrender.com';
+const RAW_API_BASE = import.meta.env.VITE_API_URL !== undefined
+  ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')
+  : (import.meta.env.PROD ? DEFAULT_PROD_API_URL : '');
+const API_BASE = `${RAW_API_BASE}/api`;
+export const ASSET_SERVER_URL = RAW_API_BASE;
 
 export function getImageUrl(path) {
   if (!path) return '';
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
-  const base = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '';
-  return `${base}${path.startsWith('/') ? path : '/' + path}`;
+  return `${RAW_API_BASE}${path.startsWith('/') ? path : '/' + path}`;
 }
 
 const GET_CACHE = new Map();
@@ -31,7 +34,7 @@ export function clearApiCache(prefix = '') {
 
 async function request(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const url = cleanEndpoint.startsWith('/api') ? cleanEndpoint : `${API_BASE}${cleanEndpoint}`;
+  const url = cleanEndpoint.startsWith('/api') ? `${RAW_API_BASE}${cleanEndpoint}` : `${API_BASE}${cleanEndpoint}`;
   const method = (options.method || 'GET').toUpperCase();
 
   if (method === 'GET' && isCacheableGet(cleanEndpoint, options)) {

@@ -90,7 +90,7 @@ export default function Login() {
         type: 'login',
       });
       toast.success('Signed in successfully!');
-      navigate(redirectUrl);
+      navigate(res.user?.role === 'admin' ? '/kavy-admin-x7' : (res.redirectTo || redirectUrl));
     } catch (err) {
       setError(err.message || 'Invalid or expired OTP. Please try again.');
     } finally {
@@ -110,7 +110,7 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const res = await login(email, password);
+      const res = await login(email, password, rememberMe);
       toast.success('Signed in successfully!');
       navigate(res.redirectTo || redirectUrl);
     } catch (err) {

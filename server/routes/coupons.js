@@ -3,6 +3,26 @@ import { supabase } from '../config/supabase.js';
 
 const router = Router();
 
+// GET /api/coupons/active — List active non-expired coupons for checkout hints
+router.get('/active', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('coupons')
+      .select('code, type, value, min_order, max_discount, expires_at')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    const now = new Date();
+    const active = (data || []).filter((c) => !c.expires_at || new Date(c.expires_at) >= now);
+    res.json({ coupons: active });
+  } catch (err) {
+    console.error('[Coupons] Active list error:', err.message);
+    res.status(500).json({ error: 'Failed to fetch coupons' });
+  }
+});
+
 // POST /api/coupons/apply
 router.post('/apply', async (req, res) => {
   try {

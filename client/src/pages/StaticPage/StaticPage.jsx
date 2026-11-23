@@ -95,9 +95,9 @@ export default function StaticPage({ forcedSlug }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const whatsappNumber = getSetting('general', 'whatsapp_number', '');
-  const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : 'https://wa.me/919876543210';
-  const supportEmail = getSetting('general', 'support_email', 'support@bykavy.in');
+  const rawWhatsapp = getSetting('general', 'whatsapp_number', '919876543210').replace(/[^0-9]/g, '');
+  const whatsappUrl = `https://wa.me/${rawWhatsapp || '919876543210'}`;
+  const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'support@bykavy.in');
 
   useEffect(() => {
     async function loadPage() {
@@ -107,7 +107,12 @@ export default function StaticPage({ forcedSlug }) {
         const data = await api.get(`/settings/page/${querySlug}`);
         setPage(data.page);
       } catch (err) {
-        console.error('Failed to load page:', err);
+        if (slug === 'contact' || slug === 'contact-us') {
+          setPage({ title: 'Contact Us', slug: 'contact', content: '' });
+        } else {
+          console.error('Failed to load page:', err);
+          setPage(null);
+        }
       } finally {
         setLoading(false);
       }
@@ -129,11 +134,15 @@ export default function StaticPage({ forcedSlug }) {
     }
 
     setSubmitting(true);
-    // Simulate immediate delivery with persistent customer acknowledgment
-    await new Promise((r) => setTimeout(r, 800));
-    setSubmitting(false);
-    setSubmitted(true);
-    toast.success('Thank you! Your message has been sent to our customer care team.');
+    try {
+      await api.post('/contact', formData);
+      setSubmitted(true);
+      toast.success('Thank you! Your message has been sent to our customer care team.');
+    } catch (err) {
+      toast.error(err.message || 'Failed to send message. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handlePrint = () => {

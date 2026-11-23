@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../Toast/Toast';
 import { formatPrice, calcDiscount, getImageUrl } from '../../utils/api';
 import { useReveal } from '../../hooks/useHooks';
@@ -11,12 +12,14 @@ import './ProductCard.css';
  */
 export default function ProductCard({ product, index = 0 }) {
   const { addItem } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const toast = useToast();
   const [ref, isRevealed] = useReveal();
   const [isHovered, setIsHovered] = useState(false);
   const [hasHovered, setHasHovered] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
 
+  const wishlisted = isWishlisted(product?.slug);
   const isOutOfStock = product?.stock <= 0;
   const discountPercent = calcDiscount(product?.price, product?.compare_at_price);
   const isBestseller = Boolean(
@@ -43,6 +46,7 @@ export default function ProductCard({ product, index = 0 }) {
         price: product.price,
         image: product.primary_image,
         slug: product.slug,
+        stock: product.stock,
         quantity: 1,
       });
       toast.success(`${product.title} added to cart`);
@@ -90,6 +94,25 @@ export default function ProductCard({ product, index = 0 }) {
               />
             )}
           </div>
+
+          {/* Wishlist Heart Button (top-left) */}
+          <button
+            type="button"
+            className={`dawn-wishlist-btn ${wishlisted ? 'is-active' : ''}`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const added = toggleWishlist(product.slug);
+              if (added) toast.success(`${product.title} saved to Wishlist`);
+              else toast.info(`${product.title} removed from Wishlist`);
+            }}
+            aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+            title={wishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill={wishlisted ? '#e11d48' : 'none'} stroke={wishlisted ? '#e11d48' : '#111827'} strokeWidth="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          </button>
 
           {/* Badges: Bestseller, Sale & Out of Stock */}
           <div className="dawn-product-card__badges">

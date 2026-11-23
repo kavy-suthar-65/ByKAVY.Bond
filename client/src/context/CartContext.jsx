@@ -21,18 +21,33 @@ function cartReducer(state, action) {
       const existing = state.items.findIndex(
         (i) => i.productId === action.payload.productId && i.variantId === action.payload.variantId
       );
+      const maxStock = action.payload.stock !== undefined && action.payload.stock !== null
+        ? Number(action.payload.stock)
+        : 99;
 
       let newItems;
       if (existing >= 0) {
         newItems = state.items.map((item, idx) =>
           idx === existing
-            ? { ...item, quantity: item.quantity + (action.payload.quantity || 1) }
+            ? {
+              ...item,
+              stock: item.stock || maxStock,
+              quantity: Math.min(item.stock || maxStock, item.quantity + (action.payload.quantity || 1)),
+            }
             : item
         );
       } else {
-        newItems = [...state.items, { ...action.payload, quantity: action.payload.quantity || 1 }];
+        newItems = [
+          ...state.items,
+          {
+            ...action.payload,
+            stock: maxStock,
+            quantity: Math.min(maxStock, action.payload.quantity || 1),
+          },
+        ];
       }
-      return { ...state, items: newItems, isOpen: true };
+      const shouldOpen = action.payload.openDrawer !== false;
+      return { ...state, items: newItems, isOpen: shouldOpen ? true : state.isOpen };
     }
 
     case 'UPDATE_QUANTITY': {
@@ -45,9 +60,11 @@ function cartReducer(state, action) {
       }
       return {
         ...state,
-        items: state.items.map((item, idx) =>
-          idx === action.payload.index ? { ...item, quantity: newQty } : item
-        ),
+        items: state.items.map((item, idx) => {
+          if (idx !== action.payload.index) return item;
+          const cap = item.stock ? Number(item.stock) : 99;
+          return { ...item, quantity: Math.min(cap, newQty) };
+        }),
       };
     }
 

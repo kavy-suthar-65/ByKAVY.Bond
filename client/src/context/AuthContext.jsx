@@ -47,9 +47,9 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, rememberMe = true) => {
     const cleanEmail = email.trim().toLowerCase();
-    const res = await api.post('/auth/login', { email: cleanEmail, password });
+    const res = await api.post('/auth/login', { email: cleanEmail, password, rememberMe });
 
     if (res.token) {
       localStorage.setItem('kavy_token', res.token);

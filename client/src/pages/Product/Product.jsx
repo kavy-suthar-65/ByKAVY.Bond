@@ -1,8 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { api, formatPrice, calcDiscount, getImageUrl } from '../../utils/api';
+import { api, formatPrice, formatDate, calcDiscount, getImageUrl } from '../../utils/api';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../components/Toast/Toast';
+import { usePageMeta } from '../../utils/seo';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import './Product.css';
@@ -45,45 +48,53 @@ export function sortSizeVariants(variants) {
 
 export function getSizePrice(basePrice, sizeValue, variant) {
   const base = Number(basePrice) || 0;
-  if (!sizeValue) return base;
-
-  // 1. Explicit DB price modifier if set
   if (variant && variant.price_modifier && Number(variant.price_modifier) !== 0) {
     return Math.max(1, base + Number(variant.price_modifier));
   }
-
-  // 2. Standardized size ladder (dynamic pricing per size)
-  const s = String(sizeValue).trim().toUpperCase();
-  const letterOffsets = {
-    'XXS': -200,
-    'XS': -150,
-    'S': -100,
-    'M': 0,
-    'L': 150,
-    'XL': 300,
-    'XXL': 450,
-    '2XL': 450,
-    '3XL': 600,
-    '4XL': 750,
-  };
-
-  if (letterOffsets[s] !== undefined) {
-    return Math.max(1, base + letterOffsets[s]);
-  }
-
-  const num = parseInt(s, 10);
-  if (!isNaN(num) && num >= 20 && num <= 60) {
-    const diff = Math.round((num - 30) / 2) * 100;
-    return Math.max(1, base + diff);
-  }
-
   return base;
+}
+
+const RECENT_KEY = 'kavy_recently_viewed';
+function recordRecentlyViewed(product) {
+  if (!product?.slug) return;
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    let list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) list = [];
+    list = list.filter((p) => p.slug !== product.slug);
+    list.unshift({
+      id: product.id,
+      slug: product.slug,
+      title: product.title,
+      price: product.price,
+      compare_at_price: product.compare_at_price,
+      primary_image: product.primary_image,
+      secondary_image: product.secondary_image,
+      stock: product.stock,
+      category_name: product.category_name,
+      avg_rating: product.avg_rating,
+      review_count: product.review_count,
+    });
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)));
+  } catch { /* ignore */ }
+}
+
+function getRecentlyViewed(excludeSlug) {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((p) => p.slug !== excludeSlug).slice(0, 4) : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function Product() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addItem, openCart } = useCart();
+  const { addItem } = useCart();
+  const { user } = useAuth();
+  const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
   const toast = useToast();
 
   const [productData, setProductData] = useState(null);
@@ -91,62 +102,69 @@ export default function Product() {
   const [selectedImage, setSelectedImage] = useState('');
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [selectedSize, setSelectedSize] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const imgWrapRef = useRef(null);
   const [activeFaq, setActiveFaq] = useState(null);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(() => {
-    try {
-      const saved = localStorage.getItem('kavy_wishlist');
-      if (saved) {
-        const list = JSON.parse(saved);
-        return Array.isArray(list) && list.includes(slug);
-      }
-    } catch { /* ignore */ }
-    return false;
-  });
+  const [pincode, setPincode] = useState('');
+  const [pincodeInfo, setPincodeInfo] = useState(null);
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
+
+  // Review form state
+  const [reviews, setReviews] = useState([]);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const isWishlisted = checkWishlisted(slug);
 
   const handleToggleWishlist = () => {
-    const next = !isWishlisted;
-    setIsWishlisted(next);
-    try {
-      const saved = localStorage.getItem('kavy_wishlist');
-      let list = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(list)) list = [];
-      if (next) {
-        if (!list.includes(slug)) list.push(slug);
-        toast.success(`${product.title} added to Wishlist!`);
-      } else {
-        list = list.filter((s) => s !== slug);
-        toast.info(`${product.title} removed from Wishlist`);
-      }
-      localStorage.setItem('kavy_wishlist', JSON.stringify(list));
-    } catch { /* ignore */ }
+    const added = toggleWishlist(slug);
+    if (added) {
+      toast.success(`${productData?.product?.title || 'Product'} added to Wishlist!`);
+    } else {
+      toast.info(`${productData?.product?.title || 'Product'} removed from Wishlist`);
+    }
   };
 
   useEffect(() => {
     async function loadProduct() {
       setLoading(true);
+      setSelectedSize('');
+      setSelectedColor('');
+      setSelectedVariant(null);
+      setQuantity(1);
+      setPincodeInfo(null);
       try {
         const res = await api.get(`/products/${slug}`);
         setProductData(res);
         const p = res.product;
+        setReviews(p.reviews || []);
+        recordRecentlyViewed(p);
+        setRecentlyViewed(getRecentlyViewed(slug));
+
         if (p.images && p.images.length > 0) {
           const primary = p.images.find((img) => (typeof img === 'object' ? img.is_primary : false)) || p.images[0];
           const primaryUrl = typeof primary === 'string' ? primary : (primary?.url || p.primary_image);
-          setSelectedImage(primaryUrl);
+          setSelectedImage(getImageUrl(primaryUrl));
         } else if (p.primary_image) {
-          setSelectedImage(p.primary_image);
+          setSelectedImage(getImageUrl(p.primary_image));
         }
 
         if (p.variants && p.variants.length > 0) {
           const sizes = sortSizeVariants(p.variants.filter((v) => v.type === 'size'));
-          const firstSize = sizes[0];
-          if (firstSize) {
-            setSelectedSize(firstSize.value);
-            setSelectedVariant(firstSize);
+          const firstAvailableSize = sizes.find((v) => v.stock === undefined || v.stock === null || v.stock > 0) || sizes[0];
+          if (firstAvailableSize) {
+            setSelectedSize(firstAvailableSize.value);
+            setSelectedVariant(firstAvailableSize);
+          }
+          const colors = p.variants.filter((v) => v.type === 'color');
+          if (colors[0]) {
+            setSelectedColor(colors[0].value);
           }
         }
       } catch (err) {
@@ -159,6 +177,37 @@ export default function Product() {
     loadProduct();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [slug]);
+
+  useEffect(() => {
+    if (user && !reviewName) {
+      setReviewName([user.first_name, user.last_name].filter(Boolean).join(' '));
+    }
+  }, [user]);
+
+  const jsonLd = useMemo(() => {
+    const p = productData?.product;
+    if (!p) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.title,
+      image: getImageUrl(p.primary_image),
+      description: p.description || p.title,
+      sku: p.sku || undefined,
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: p.price,
+        availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      },
+    };
+  }, [productData]);
+
+  usePageMeta({
+    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — ByKAVY.in` : 'Product — ByKAVY.in',
+    description: productData?.product?.meta_description || productData?.product?.description?.slice(0, 155),
+    jsonLd,
+  });
 
   useEffect(() => {
     const el = imgWrapRef.current;
@@ -209,12 +258,58 @@ export default function Product() {
   const sizeVariants = sortSizeVariants(
     product.variants ? product.variants.filter((v) => v.type === 'size') : []
   );
+  const colorVariants = product.variants ? product.variants.filter((v) => v.type === 'color') : [];
+  const variantLabelParts = [
+    selectedSize ? `Size: ${selectedSize}` : '',
+    selectedColor ? `Color: ${selectedColor}` : '',
+  ].filter(Boolean);
+  const variantLabel = variantLabelParts.join(' / ');
 
   const currentPrice = getSizePrice(product.price, selectedSize, selectedVariant);
   const currentComparePrice = product.compare_at_price
     ? getSizePrice(product.compare_at_price, selectedSize, selectedVariant)
     : 0;
   const discount = calcDiscount(currentPrice, currentComparePrice);
+
+  const isShoe = /\b(shoe|sneaker|boot|footwear|loafer|clog|flat)\b/i.test(`${product.title} ${product.category_slug || ''}`);
+  const isDenim = /\b(jean|denim|trouser|chino|pant|short)\b/i.test(`${product.title} ${product.category_slug || ''}`);
+
+  const handleCheckPincode = (e) => {
+    e.preventDefault();
+    const clean = pincode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setPincodeInfo({ valid: false, text: 'Please enter a valid 6-digit Indian PIN code.' });
+      return;
+    }
+    const metroPrefixes = ['1', '3', '4', '5', '6'];
+    const days = metroPrefixes.includes(clean[0]) ? '2–4 business days' : '4–6 business days';
+    setPincodeInfo({ valid: true, text: `Delivery available to ${clean} • Estimated in ${days} (COD & Prepaid available)` });
+  };
+
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewName.trim() || !reviewComment.trim()) {
+      toast.error('Please enter your name and review comment');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const res = await api.post(`/products/${slug}/reviews`, {
+        user_name: reviewName.trim(),
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      if (res.review) {
+        setReviews((prev) => [res.review, ...prev]);
+      }
+      setReviewComment('');
+      toast.success('Thank you! Your review has been posted.');
+    } catch (err) {
+      toast.error(err.message || 'Failed to submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const isBestseller = Boolean(
     product.is_bestseller ||
@@ -244,25 +339,28 @@ export default function Product() {
     setZoomOrigin({ x: 50, y: 50 });
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (openDrawer = true) => {
     if (isOutOfStock) return;
     addItem({
       productId: product.id,
       variantId: selectedVariant ? selectedVariant.id : null,
-      variantLabel: selectedSize ? `Size: ${selectedSize}` : '',
+      variantLabel,
       title: product.title,
       price: currentPrice,
       compareAtPrice: currentComparePrice,
-      image: selectedImage || product.primary_image,
+      image: selectedImage || getImageUrl(product.primary_image),
       slug: product.slug,
+      stock: selectedVariant?.stock > 0 ? selectedVariant.stock : product.stock,
       quantity,
+      openDrawer,
     });
-    toast.success(`${product.title} (Size: ${selectedSize}) added to cart`);
+    if (openDrawer) {
+      toast.success(`${product.title}${variantLabel ? ` (${variantLabel})` : ''} added to cart`);
+    }
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
-    openCart();
+    handleAddToCart(false);
     navigate('/checkout');
   };
 
@@ -416,20 +514,26 @@ export default function Product() {
           {/* Rating */}
           <div className="product-details__rating">
             <div className="stars">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <svg
-                  key={star}
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth="1"
-                >
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                </svg>
-              ))}
+              {[1, 2, 3, 4, 5].map((star) => {
+                const avg = Number(product.avg_rating) || 0;
+                const filled = avg > 0 ? star <= Math.round(avg) : false;
+                return (
+                  <svg
+                    key={star}
+                    viewBox="0 0 24 24"
+                    fill={filled ? '#f59e0b' : 'none'}
+                    stroke="#f59e0b"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                );
+              })}
             </div>
             <span className="product-details__rating-text">
-              {product.avg_rating || '4.8'} ({product.review_count || '120'} reviews)
+              {reviews.length > 0 || product.review_count > 0
+                ? `${product.avg_rating || '5.0'} (${reviews.length || product.review_count} ${(reviews.length || product.review_count) === 1 ? 'review' : 'reviews'})`
+                : 'No reviews yet — be the first to review'}
             </span>
           </div>
 
@@ -444,9 +548,36 @@ export default function Product() {
             )}
           </div>
 
-          <p className="product-details__sku">SKU: {product.sku || 'KAVY-DRE-003'}</p>
+          {product.sku && <p className="product-details__sku">SKU: {product.sku}</p>}
 
           <div className="divider" />
+
+          {/* Color Selector */}
+          {colorVariants.length > 0 && (
+            <div className="product-option product-option--size">
+              <div className="product-option__header">
+                <div className="product-option__header-left">
+                  <span className="product-option__label">Color:</span>
+                  <span className="product-option__selected"><strong>{selectedColor}</strong></span>
+                </div>
+              </div>
+              <div className="product-option__chips">
+                {colorVariants.map((v) => {
+                  const isSelected = selectedColor === v.value;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className={`filter-chip ${isSelected ? 'filter-chip--active' : ''}`}
+                      onClick={() => setSelectedColor(v.value)}
+                    >
+                      <span className="filter-chip__size-text">{v.value}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Size Selector */}
           {sizeVariants.length > 0 && (
@@ -467,16 +598,19 @@ export default function Product() {
               <div className="product-option__chips">
                 {sizeVariants.map((v) => {
                   const isSelected = selectedSize === v.value;
+                  const sizeOut = v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0;
                   return (
                     <button
                       key={v.id}
                       type="button"
+                      disabled={sizeOut}
                       className={`filter-chip ${isSelected ? 'filter-chip--active' : ''}`}
+                      style={sizeOut ? { opacity: 0.45, textDecoration: 'line-through', cursor: 'not-allowed' } : undefined}
                       onClick={() => {
                         setSelectedSize(v.value);
                         setSelectedVariant(v);
                       }}
-                      title={`Size ${v.value}`}
+                      title={sizeOut ? `Size ${v.value} — Out of Stock` : `Size ${v.value}`}
                     >
                       <span className="filter-chip__size-text">{v.value}</span>
                     </button>
@@ -513,7 +647,7 @@ export default function Product() {
               <button
                 type="button"
                 className="btn-pill btn-pill--cart"
-                onClick={handleAddToCart}
+                onClick={() => handleAddToCart(true)}
                 disabled={isOutOfStock}
               >
                 {isOutOfStock ? 'SOLD OUT' : 'ADD TO CART'}
@@ -551,6 +685,33 @@ export default function Product() {
               </button>
             </div>
           </div>
+
+          {/* Pincode Delivery Checker */}
+          <form onSubmit={handleCheckPincode} style={{ marginTop: '16px', padding: '12px 14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+            <label htmlFor="pincode-check" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+              Check Delivery Availability
+            </label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                id="pincode-check"
+                type="text"
+                maxLength={6}
+                className="input input--sm"
+                placeholder="Enter 6-digit PIN code (e.g. 395006)"
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+                style={{ height: '38px' }}
+              />
+              <button type="submit" className="btn btn--outline btn--sm" style={{ height: '38px', padding: '0 14px' }}>
+                Check
+              </button>
+            </div>
+            {pincodeInfo && (
+              <p style={{ marginTop: '6px', fontSize: '12.5px', color: pincodeInfo.valid ? '#059669' : '#dc2626', fontWeight: 500 }}>
+                {pincodeInfo.text}
+              </p>
+            )}
+          </form>
 
           {/* Horizontal Row: Big Icon Top, Title Bottom (No Overlay) */}
           <div className="product-trust-row-big">
@@ -693,6 +854,105 @@ export default function Product() {
         </section>
       )}
 
+      {/* 1.5 Customer Reviews & Write a Review */}
+      <section className="section product-reviews-section" id="reviews" style={{ paddingTop: '24px' }}>
+        <div className="section__header">
+          <h2 className="section__title">Customer Reviews ({reviews.length})</h2>
+          <p className="section__subtitle">Verified feedback &amp; ratings from ByKAVY shoppers</p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '24px', alignItems: 'start' }}>
+          {/* Reviews List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {reviews.length === 0 ? (
+              <div style={{ padding: '24px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', color: '#64748b' }}>
+                No reviews yet for this item. Share your thoughts after trying it!
+              </div>
+            ) : (
+              reviews.map((rev) => (
+                <div key={rev.id} style={{ padding: '16px 18px', background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <strong>{rev.user_name || 'Verified Buyer'}</strong>
+                    <span style={{ fontSize: '12px', color: '#64748b' }}>{formatDate(rev.created_at)}</span>
+                  </div>
+                  <div style={{ color: '#f59e0b', fontSize: '14px', marginBottom: '6px' }}>
+                    {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+                  </div>
+                  <p style={{ fontSize: '14px', color: '#334155', lineHeight: 1.5 }}>{rev.comment}</p>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Write a Review Form */}
+          <form onSubmit={handleReviewSubmit} style={{ padding: '20px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h3 style={{ fontSize: '16px', margin: 0 }}>Write a Review</h3>
+            <div className="input-group">
+              <label className="input-label">Your Name</label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g. Aarav Patel"
+                value={reviewName}
+                onChange={(e) => setReviewName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="input-group">
+              <label className="input-label">Rating</label>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setReviewRating(star)}
+                    style={{
+                      fontSize: '22px',
+                      color: star <= reviewRating ? '#f59e0b' : '#cbd5e1',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                    }}
+                    aria-label={`${star} stars`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="input-group">
+              <label className="input-label">Your Review</label>
+              <textarea
+                className="input"
+                rows={3}
+                style={{ height: 'auto', padding: '10px 12px' }}
+                placeholder="How was the fit, fabric quality, and delivery?"
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn--primary" disabled={submittingReview}>
+              {submittingReview ? 'Submitting...' : 'Submit Review'}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {/* Recently Viewed */}
+      {recentlyViewed.length > 0 && (
+        <section className="section">
+          <div className="section__header">
+            <h2 className="section__title">Recently Viewed</h2>
+          </div>
+          <div className="product-grid">
+            {recentlyViewed.map((p, idx) => (
+              <ProductCard key={p.slug} product={p} index={idx} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 2. Product FAQ Section (THEN FAQ) */}
       <section className="section product-faq-section">
         <div className="product-faq-container">
@@ -737,61 +997,69 @@ export default function Product() {
               </button>
             </div>
             <div className="size-guide-modal__body">
-              <table className="size-guide-table">
-                <thead>
-                  <tr>
-                    <th>Size</th>
-                    <th>Bust / Chest (in)</th>
-                    <th>Waist (in)</th>
-                    <th>Hips (in)</th>
-                    <th>Length (in)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className={selectedSize === 'XS' ? 'active-size-row' : ''}>
-                    <td><strong>XS</strong></td>
-                    <td>32 - 34</td>
-                    <td>26 - 28</td>
-                    <td>34 - 36</td>
-                    <td>38</td>
-                  </tr>
-                  <tr className={selectedSize === 'S' ? 'active-size-row' : ''}>
-                    <td><strong>S</strong></td>
-                    <td>34 - 36</td>
-                    <td>28 - 30</td>
-                    <td>36 - 38</td>
-                    <td>39</td>
-                  </tr>
-                  <tr className={selectedSize === 'M' ? 'active-size-row' : ''}>
-                    <td><strong>M</strong></td>
-                    <td>36 - 38</td>
-                    <td>30 - 32</td>
-                    <td>38 - 40</td>
-                    <td>40</td>
-                  </tr>
-                  <tr className={selectedSize === 'L' ? 'active-size-row' : ''}>
-                    <td><strong>L</strong></td>
-                    <td>38 - 40</td>
-                    <td>32 - 34</td>
-                    <td>40 - 42</td>
-                    <td>41</td>
-                  </tr>
-                  <tr className={selectedSize === 'XL' ? 'active-size-row' : ''}>
-                    <td><strong>XL</strong></td>
-                    <td>40 - 42</td>
-                    <td>34 - 36</td>
-                    <td>42 - 44</td>
-                    <td>42</td>
-                  </tr>
-                  <tr className={selectedSize === 'XXL' ? 'active-size-row' : ''}>
-                    <td><strong>XXL</strong></td>
-                    <td>42 - 44</td>
-                    <td>36 - 38</td>
-                    <td>44 - 46</td>
-                    <td>43</td>
-                  </tr>
-                </tbody>
-              </table>
+              {isShoe ? (
+                <table className="size-guide-table">
+                  <thead>
+                    <tr>
+                      <th>UK / India</th>
+                      <th>EU</th>
+                      <th>US</th>
+                      <th>Foot Length (cm)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[['6', '40', '7', '25.0'], ['7', '41', '8', '25.7'], ['8', '42', '9', '26.4'], ['9', '43', '10', '27.1'], ['10', '44', '11', '27.9'], ['11', '45', '12', '28.6']].map(([uk, eu, us, cm]) => (
+                      <tr key={uk} className={selectedSize === uk ? 'active-size-row' : ''}>
+                        <td><strong>{uk}</strong></td><td>{eu}</td><td>{us}</td><td>{cm} cm</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : isDenim ? (
+                <table className="size-guide-table">
+                  <thead>
+                    <tr>
+                      <th>Waist Size</th>
+                      <th>Waist (in)</th>
+                      <th>Hips (in)</th>
+                      <th>Inseam (in)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[['28', '28 - 29', '35 - 36', '30'], ['30', '30 - 31', '37 - 38', '30.5'], ['32', '32 - 33', '39 - 40', '31'], ['34', '34 - 35', '41 - 42', '31.5'], ['36', '36 - 37', '43 - 44', '32']].map(([sz, w, h, ins]) => (
+                      <tr key={sz} className={selectedSize === sz ? 'active-size-row' : ''}>
+                        <td><strong>{sz}</strong></td><td>{w}</td><td>{h}</td><td>{ins}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="size-guide-table">
+                  <thead>
+                    <tr>
+                      <th>Size</th>
+                      <th>Chest / Bust (in)</th>
+                      <th>Waist (in)</th>
+                      <th>Shoulder (in)</th>
+                      <th>Length (in)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      ['XS', '34 - 36', '28 - 30', '16.5', '26.5'],
+                      ['S', '36 - 38', '30 - 32', '17.0', '27.5'],
+                      ['M', '38 - 40', '32 - 34', '17.5', '28.5'],
+                      ['L', '40 - 42', '34 - 36', '18.2', '29.5'],
+                      ['XL', '42 - 44', '36 - 38', '19.0', '30.5'],
+                      ['XXL', '44 - 46', '38 - 40', '19.8', '31.5'],
+                    ].map(([sz, ch, w, sh, len]) => (
+                      <tr key={sz} className={selectedSize === sz ? 'active-size-row' : ''}>
+                        <td><strong>{sz}</strong></td><td>{ch}</td><td>{w}</td><td>{sh}</td><td>{len}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               <div className="size-guide-modal__tips">
                 <p>💡 <em>If you are between sizes, we recommend ordering one size up for a comfortable relaxed fit.</em></p>
               </div>

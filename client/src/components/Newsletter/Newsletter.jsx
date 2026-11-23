@@ -1,21 +1,25 @@
 import { useState } from 'react';
+import { api } from '../../utils/api';
 import './Newsletter.css';
 
 export default function Newsletter({ variant = 'section' }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
 
     setStatus('loading');
-    // Simulate subscription
-    setTimeout(() => {
+    try {
+      await api.post('/contact/newsletter', { email: email.trim() });
       setStatus('success');
       setEmail('');
       setTimeout(() => setStatus('idle'), 4000);
-    }, 800);
+    } catch {
+      setStatus('error');
+      setTimeout(() => setStatus('idle'), 3000);
+    }
   };
 
   const isSection = variant === 'section';

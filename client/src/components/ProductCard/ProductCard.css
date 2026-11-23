@@ -83,6 +83,35 @@
   /* removed hover zoom scale */
 }
 
+/* Wishlist Heart Button (Top-left corner) */
+.dawn-wishlist-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.dawn-wishlist-btn:hover {
+  transform: scale(1.08);
+  background: #ffffff;
+}
+
+.dawn-wishlist-btn.is-active {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+
 /* Badges (Top-right corner) */
 .dawn-product-card__badges {
   position: absolute;

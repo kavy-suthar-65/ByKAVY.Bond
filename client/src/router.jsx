@@ -9,10 +9,15 @@ const Product = lazy(() => import('./pages/Product/Product'));
 const Login = lazy(() => import('./pages/Login/Login'));
 const Register = lazy(() => import('./pages/Register/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword/ResetPassword'));
 const CustomerDashboard = lazy(() => import('./pages/CustomerDashboard/CustomerDashboard'));
 const Checkout = lazy(() => import('./pages/Checkout/Checkout'));
 const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation/OrderConfirmation'));
 const StaticPage = lazy(() => import('./pages/StaticPage/StaticPage'));
+const Wishlist = lazy(() => import('./pages/Wishlist/Wishlist'));
+const Cart = lazy(() => import('./pages/Cart/Cart'));
+const TrackOrder = lazy(() => import('./pages/TrackOrder/TrackOrder'));
+const NotFound = lazy(() => import('./pages/NotFound/NotFound'));
 
 // Admin Lazy-loaded components
 const AdminLayout = lazy(() => import('./components/AdminLayout/AdminLayout'));
@@ -20,6 +25,10 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard/AdminDashboard'
 const AdminProducts = lazy(() => import('./pages/AdminDashboard/AdminProducts'));
 const AdminOrders = lazy(() => import('./pages/AdminDashboard/AdminOrders'));
 const AdminCustomers = lazy(() => import('./pages/AdminDashboard/AdminCustomers'));
+const AdminCoupons = lazy(() => import('./pages/AdminDashboard/AdminCoupons'));
+const AdminCategories = lazy(() => import('./pages/AdminDashboard/AdminCategories'));
+const AdminReviews = lazy(() => import('./pages/AdminDashboard/AdminReviews'));
+const AdminMessages = lazy(() => import('./pages/AdminDashboard/AdminMessages'));
 const AdminPages = lazy(() => import('./pages/AdminDashboard/AdminPages'));
 const AdminTheme = lazy(() => import('./pages/AdminDashboard/AdminTheme'));
 const AdminPayments = lazy(() => import('./pages/AdminDashboard/AdminPayments'));
@@ -72,6 +81,38 @@ const routes = [
     element: (
       <Suspense fallback={<PageLoader />}>
         <Product />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/page/track-order',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <TrackOrder />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/track-order',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <TrackOrder />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/wishlist',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <Wishlist />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/cart',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <Cart />
       </Suspense>
     ),
   },
@@ -180,6 +221,14 @@ const routes = [
     ),
   },
   {
+    path: '/reset-password',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <ResetPassword />
+      </Suspense>
+    ),
+  },
+  {
     path: '/account',
     element: (
       <Suspense fallback={<PageLoader />}>
@@ -270,6 +319,38 @@ const routes = [
         ),
       },
       {
+        path: 'coupons',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminCoupons />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'categories',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminCategories />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'reviews',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminReviews />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'messages',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminMessages />
+          </Suspense>
+        ),
+      },
+      {
         path: 'pages',
         element: (
           <Suspense fallback={<PageLoader />}>
@@ -302,6 +383,14 @@ const routes = [
         ),
       },
     ],
+  },
+  {
+    path: '*',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <NotFound />
+      </Suspense>
+    ),
   },
 ];
 

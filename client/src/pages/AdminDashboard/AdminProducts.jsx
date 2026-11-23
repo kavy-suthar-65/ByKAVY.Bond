@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, formatPrice } from '../../utils/api';
+import { api, formatPrice, getImageUrl } from '../../utils/api';
 import { useToast } from '../../components/Toast/Toast';
 import './AdminProducts.css';
 
@@ -135,7 +135,7 @@ export default function AdminProducts() {
                     </td>
                     <td>
                       <div className="admin-product-cell">
-                        <img src={p.primary_image} alt="" className="admin-product-cell__img" />
+                        <img src={getImageUrl(p.primary_image)} alt="" className="admin-product-cell__img" />
                         <div className="admin-product-cell__info">
                           <span className="admin-product-cell__title">{p.title}</span>
                           <span className="admin-product-cell__meta">
@@ -154,7 +154,7 @@ export default function AdminProducts() {
                     <td className="admin-table__price">{formatPrice(p.price)}</td>
                     <td>
                       <div className="admin-row-actions">
-                        <button className="btn btn--ghost btn--xs" onClick={() => navigate(`/admin/products/${p.id}`)}>
+                        <button className="btn btn--ghost btn--xs" onClick={() => navigate(`/kavy-admin-x7/products/${p.id}`)}>
                           Edit
                         </button>
                         <button className="btn btn--ghost btn--xs text-danger" onClick={() => handleDelete(p.id)}>

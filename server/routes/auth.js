@@ -1,17 +1,19 @@
 import { Router } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { authenticateToken } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
-import { generateAndStoreOtp, verifyOtp, sendOtpEmail } from '../services/email.js';
+import { generateAndStoreOtp, verifyOtp, sendOtpEmail, sendPasswordResetEmail } from '../services/email.js';
 
 const router = Router();
+const resetTokenFallbackStore = new Map();
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required');
 }
 
-function generateToken(user) {
+function generateToken(user, expiresIn = '365d') {
   return jwt.sign(
     {
       id: user.id,
@@ -21,7 +23,7 @@ function generateToken(user) {
       last_name: user.last_name,
     },
     JWT_SECRET,
-    { expiresIn: '365d' }
+    { expiresIn }
   );
 }
 
@@ -259,7 +261,7 @@ router.post('/register', async (req, res) => {
 // POST /api/auth/login — Unified Login (Customer + Admin)
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, rememberMe = true } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
@@ -292,13 +294,15 @@ router.post('/login', async (req, res) => {
       last_name: user.last_name,
     };
 
-    const token = generateToken(userPayload);
+    const expiresIn = rememberMe ? '365d' : '1d';
+    const maxAge = rememberMe ? 365 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    const token = generateToken(userPayload, expiresIn);
 
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 365 * 24 * 60 * 60 * 1000,
+      maxAge,
     });
 
     const redirectTo = user.role === 'admin' ? '/kavy-admin-x7' : '/account';
@@ -342,12 +346,121 @@ router.post('/logout', (req, res) => {
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', (req, res) => {
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Valid email is required' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const { data: user } = await supabase
+      .from('users')
+      .select('id, email')
+      .eq('email', normalizedEmail)
+      .single();
+
+    let simulatedResetUrl;
+
+    if (user) {
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+      // Store in DB, or fallback store if table doesn't exist yet
+      const { error: dbErr } = await supabase.from('password_resets').insert({
+        user_id: user.id,
+        email: normalizedEmail,
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+      });
+
+      if (dbErr) {
+        resetTokenFallbackStore.set(tokenHash, {
+          userId: user.id,
+          email: normalizedEmail,
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        });
+      }
+
+      const origin = process.env.FRONTEND_URL || req.headers.origin || 'http://localhost:5173';
+      const resetUrl = `${origin.replace(/\/+$/, '')}/reset-password?token=${rawToken}&email=${encodeURIComponent(normalizedEmail)}`;
+
+      const emailRes = await sendPasswordResetEmail({ to: normalizedEmail, resetUrl });
+      if (!emailRes.live && process.env.NODE_ENV !== 'production') {
+        simulatedResetUrl = resetUrl;
+      }
+    }
+
+    res.json({
+      message: 'If an account exists for that email, a password reset link has been sent.',
+      simulatedResetUrl,
+    });
+  } catch (err) {
+    console.error('[Auth] Forgot password error:', err.message);
+    res.status(500).json({ error: 'Failed to process password reset request' });
   }
-  res.json({ message: 'If an account exists for that email, a password reset link has been sent.' });
+});
+
+// POST /api/auth/reset-password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { email, token, password } = req.body;
+    if (!email || !token || !password) {
+      return res.status(400).json({ error: 'Email, token, and new password are required' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+
+    let userId = null;
+    let resetRecordId = null;
+
+    const { data: dbRecord, error: dbErr } = await supabase
+      .from('password_resets')
+      .select('*')
+      .eq('email', normalizedEmail)
+      .eq('token_hash', tokenHash)
+      .eq('used', false)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!dbErr && dbRecord) {
+      if (new Date(dbRecord.expires_at) < new Date()) {
+        return res.status(400).json({ error: 'Reset link has expired. Please request a new one.' });
+      }
+      userId = dbRecord.user_id;
+      resetRecordId = dbRecord.id;
+    } else {
+      const mem = resetTokenFallbackStore.get(tokenHash);
+      if (!mem || mem.email !== normalizedEmail || Date.now() > mem.expiresAt) {
+        return res.status(400).json({ error: 'Invalid or expired reset token' });
+      }
+      userId = mem.userId;
+      resetTokenFallbackStore.delete(tokenHash);
+    }
+
+    const newHash = await bcrypt.hash(password, 12);
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update({ password_hash: newHash, updated_at: new Date().toISOString() })
+      .eq('id', userId);
+
+    if (updateErr) throw updateErr;
+
+    if (resetRecordId) {
+      await supabase.from('password_resets').update({ used: true }).eq('id', resetRecordId);
+    }
+
+    res.json({ message: 'Password reset successfully. You can now sign in.' });
+  } catch (err) {
+    console.error('[Auth] Reset password error:', err.message);
+    res.status(500).json({ error: 'Failed to reset password' });
+  }
 });
 
 // PUT /api/auth/update-profile

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, formatPrice } from '../../utils/api';
+import { api, formatPrice, getImageUrl } from '../../utils/api';
 import { useDebounce } from '../../hooks/useHooks';
 import './SearchBar.css';
 
@@ -140,7 +140,7 @@ export default function SearchBar({ isOpen, onClose }) {
                   onClick={onClose}
                 >
                   <img
-                    src={product.primary_image}
+                    src={getImageUrl(product.primary_image)}
                     alt={product.title}
                     className="search-bar__result-img"
                     loading="lazy"

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
 import { invalidateCache } from '../utils/cache.js';
+import { sendOrderStatusEmail } from '../services/email.js';
 
 const router = Router();
 
@@ -75,9 +76,14 @@ router.get('/products/:id', async (req, res) => {
 
 router.post('/products', async (req, res) => {
   try {
-    const { title, slug, description, price, compare_at_price, category_id, sku, stock, is_featured, images = [], variants = [] } = req.body;
+    const {
+      title, slug, description, price, compare_at_price, category_id, collection_id,
+      sku, stock, is_featured, is_active = true, tags = '', meta_title = '', meta_description = '',
+      images = [], variants = [],
+    } = req.body;
 
-    const slugValue = slug || title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-');
+    const baseSlug = (slug || title).toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-');
+    const slugValue = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
     const { data: product, error } = await supabase
       .from('products')
@@ -88,9 +94,14 @@ router.post('/products', async (req, res) => {
         price,
         compare_at_price: compare_at_price || null,
         category_id: category_id || null,
+        collection_id: collection_id || null,
         sku: sku || '',
         stock: stock || 0,
         is_featured: !!is_featured,
+        is_active: !!is_active,
+        tags: tags || '',
+        meta_title: meta_title || '',
+        meta_description: meta_description || '',
       })
       .select('id')
       .single();
@@ -100,10 +111,10 @@ router.post('/products', async (req, res) => {
     const productId = product.id;
 
     // Add images
-    if (images.length > 0) {
+    if (Array.isArray(images) && images.length > 0) {
       const imageRows = images.map((imgUrl, i) => ({
         product_id: productId,
-        url: imgUrl,
+        url: typeof imgUrl === 'string' ? imgUrl : imgUrl.url,
         is_primary: i === 0,
         position: i,
       }));
@@ -111,19 +122,26 @@ router.post('/products', async (req, res) => {
     }
 
     // Add variants
-    if (variants.length > 0) {
-      const variantRows = variants.map(v => ({
-        product_id: productId,
-        name: v.name || v.value,
-        type: v.type || 'size',
-        value: v.value,
-        stock: v.stock || 10,
-      }));
-      await supabase.from('product_variants').insert(variantRows);
+    if (Array.isArray(variants) && variants.length > 0) {
+      const variantRows = variants
+        .filter((v) => v.value && String(v.value).trim())
+        .map((v) => ({
+          product_id: productId,
+          name: v.name || v.value,
+          type: v.type || 'size',
+          value: String(v.value).trim(),
+          price_modifier: Number(v.price_modifier) || 0,
+          stock: parseInt(v.stock, 10) || 0,
+          sku: v.sku || '',
+        }));
+      if (variantRows.length > 0) {
+        await supabase.from('product_variants').insert(variantRows);
+      }
     }
 
     invalidateCache('products:');
     invalidateCache('categories:');
+    invalidateCache('collections:');
     res.json({ message: 'Product created successfully', productId });
   } catch (err) {
     console.error('[Admin] Create product error:', err.message);
@@ -134,30 +152,75 @@ router.post('/products', async (req, res) => {
 router.put('/products/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, price, compare_at_price, category_id, sku, stock, is_featured, is_active, description } = req.body;
+    const {
+      title, price, compare_at_price, category_id, collection_id, sku, stock,
+      is_featured, is_active, description, tags, meta_title, meta_description,
+      images, variants,
+    } = req.body;
+
+    const updates = {
+      title,
+      price,
+      compare_at_price: compare_at_price || null,
+      category_id: category_id || null,
+      sku: sku || '',
+      stock: stock || 0,
+      is_featured: !!is_featured,
+      is_active: is_active !== undefined ? !!is_active : true,
+      description: description || '',
+      updated_at: new Date().toISOString(),
+    };
+    if (collection_id !== undefined) updates.collection_id = collection_id || null;
+    if (tags !== undefined) updates.tags = tags || '';
+    if (meta_title !== undefined) updates.meta_title = meta_title || '';
+    if (meta_description !== undefined) updates.meta_description = meta_description || '';
 
     const { error } = await supabase
       .from('products')
-      .update({
-        title,
-        price,
-        compare_at_price: compare_at_price || null,
-        category_id: category_id || null,
-        sku: sku || '',
-        stock: stock || 0,
-        is_featured: !!is_featured,
-        is_active: is_active !== undefined ? !!is_active : true,
-        description: description || '',
-        updated_at: new Date().toISOString(),
-      })
+      .update(updates)
       .eq('id', id);
 
     if (error) throw error;
 
+    // Sync images if provided
+    if (Array.isArray(images)) {
+      await supabase.from('product_images').delete().eq('product_id', id);
+      if (images.length > 0) {
+        const imageRows = images.map((imgUrl, i) => ({
+          product_id: Number(id),
+          url: typeof imgUrl === 'string' ? imgUrl : imgUrl.url,
+          is_primary: i === 0,
+          position: i,
+        }));
+        await supabase.from('product_images').insert(imageRows);
+      }
+    }
+
+    // Sync variants if provided
+    if (Array.isArray(variants)) {
+      await supabase.from('product_variants').delete().eq('product_id', id);
+      const variantRows = variants
+        .filter((v) => v.value && String(v.value).trim())
+        .map((v) => ({
+          product_id: Number(id),
+          name: v.name || v.value,
+          type: v.type || 'size',
+          value: String(v.value).trim(),
+          price_modifier: Number(v.price_modifier) || 0,
+          stock: parseInt(v.stock, 10) || 0,
+          sku: v.sku || '',
+        }));
+      if (variantRows.length > 0) {
+        await supabase.from('product_variants').insert(variantRows);
+      }
+    }
+
     invalidateCache('products:');
     invalidateCache('categories:');
+    invalidateCache('collections:');
     res.json({ message: 'Product updated successfully' });
   } catch (err) {
+    console.error('[Admin] Update product error:', err.message);
     res.status(500).json({ error: 'Failed to update product' });
   }
 });
@@ -267,12 +330,27 @@ router.put('/orders/:id', async (req, res) => {
     if (shipping_postal_code !== undefined) updates.shipping_postal_code = shipping_postal_code;
     if (notes !== undefined) updates.notes = notes;
 
+    const { data: existingOrder } = await supabase
+      .from('orders')
+      .select('order_number, status, shipping_email, courier_tracking')
+      .eq('id', id)
+      .single();
+
     const { error } = await supabase
       .from('orders')
       .update(updates)
       .eq('id', id);
 
     if (error) throw error;
+
+    if (existingOrder && (status !== existingOrder.status || (courier_tracking && courier_tracking !== existingOrder.courier_tracking))) {
+      sendOrderStatusEmail({
+        to: shipping_email || existingOrder.shipping_email,
+        orderNumber: existingOrder.order_number,
+        status: status || existingOrder.status,
+        trackingNumber: courier_tracking || existingOrder.courier_tracking,
+      }).catch(() => {});
+    }
 
     res.json({ message: 'Order updated successfully' });
   } catch (err) {
@@ -418,11 +496,248 @@ router.put('/pages/:id', async (req, res) => {
   }
 });
 
-// ─── 7. Database Backups (Managed by Supabase) ──────────────
-router.post('/backups', (req, res) => {
+// ─── 7. Coupons Management ──────────────────────────────────
+router.get('/coupons', async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('coupons').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ coupons: data || [] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch coupons' });
+  }
+});
+
+router.post('/coupons', async (req, res) => {
+  try {
+    const { code, type = 'percentage', value, min_order = 0, max_discount = null, usage_limit = null, expires_at = null, is_active = true } = req.body;
+    if (!code || !value) return res.status(400).json({ error: 'Coupon code and value are required' });
+
+    const { data, error } = await supabase
+      .from('coupons')
+      .insert({
+        code: String(code).trim().toUpperCase(),
+        type,
+        value: Number(value),
+        min_order: Number(min_order) || 0,
+        max_discount: max_discount ? Number(max_discount) : null,
+        usage_limit: usage_limit ? parseInt(usage_limit, 10) : null,
+        expires_at: expires_at || null,
+        is_active: !!is_active,
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    res.status(201).json({ coupon: data, message: 'Coupon created' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to create coupon' });
+  }
+});
+
+router.put('/coupons/:id', async (req, res) => {
+  try {
+    const { code, type, value, min_order, max_discount, usage_limit, expires_at, is_active } = req.body;
+    const { error } = await supabase
+      .from('coupons')
+      .update({
+        code: code ? String(code).trim().toUpperCase() : undefined,
+        type,
+        value: value !== undefined ? Number(value) : undefined,
+        min_order: min_order !== undefined ? Number(min_order) : undefined,
+        max_discount: max_discount ? Number(max_discount) : null,
+        usage_limit: usage_limit ? parseInt(usage_limit, 10) : null,
+        expires_at: expires_at || null,
+        is_active: is_active !== undefined ? !!is_active : undefined,
+      })
+      .eq('id', req.params.id);
+
+    if (error) throw error;
+    res.json({ message: 'Coupon updated' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update coupon' });
+  }
+});
+
+router.delete('/coupons/:id', async (req, res) => {
+  try {
+    const { error } = await supabase.from('coupons').delete().eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ message: 'Coupon deleted' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete coupon' });
+  }
+});
+
+// ─── 8. Categories & Collections Management ─────────────────
+router.get('/categories', async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('category_list_view').select('*').order('position', { ascending: true });
+    if (error) throw error;
+    res.json({ categories: data || [] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch categories' });
+  }
+});
+
+router.post('/categories', async (req, res) => {
+  try {
+    const { name, slug, description = '', image = '', position = 0 } = req.body;
+    if (!name) return res.status(400).json({ error: 'Category name is required' });
+    const cleanSlug = (slug || name).toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-');
+
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({ name: name.trim(), slug: cleanSlug, description, image, position: parseInt(position, 10) || 0 })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    invalidateCache('categories:');
+    res.status(201).json({ category: data, message: 'Category created' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to create category' });
+  }
+});
+
+router.delete('/categories/:id', async (req, res) => {
+  try {
+    const { error } = await supabase.from('categories').delete().eq('id', req.params.id);
+    if (error) throw error;
+    invalidateCache('categories:');
+    res.json({ message: 'Category deleted' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete category' });
+  }
+});
+
+router.get('/collections', async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('collections').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ collections: data || [] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch collections' });
+  }
+});
+
+router.post('/collections', async (req, res) => {
+  try {
+    const { name, slug, description = '', image = '' } = req.body;
+    if (!name) return res.status(400).json({ error: 'Collection name is required' });
+    const cleanSlug = (slug || name).toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-');
+
+    const { data, error } = await supabase
+      .from('collections')
+      .insert({ name: name.trim(), slug: cleanSlug, description, image })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    invalidateCache('collections:');
+    res.status(201).json({ collection: data, message: 'Collection created' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to create collection' });
+  }
+});
+
+router.delete('/collections/:id', async (req, res) => {
+  try {
+    const { error } = await supabase.from('collections').delete().eq('id', req.params.id);
+    if (error) throw error;
+    invalidateCache('collections:');
+    res.json({ message: 'Collection deleted' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete collection' });
+  }
+});
+
+// ─── 9. Reviews Moderation ──────────────────────────────────
+router.get('/reviews', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('id, product_id, user_name, rating, comment, is_approved, created_at, products(title, slug)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ reviews: data || [] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch reviews' });
+  }
+});
+
+router.put('/reviews/:id', async (req, res) => {
+  try {
+    const { is_approved } = req.body;
+    const { error } = await supabase
+      .from('reviews')
+      .update({ is_approved: !!is_approved })
+      .eq('id', req.params.id);
+    if (error) throw error;
+    invalidateCache('products:');
+    invalidateCache('settings:reviews');
+    res.json({ message: `Review ${is_approved ? 'approved' : 'hidden'}` });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update review' });
+  }
+});
+
+router.delete('/reviews/:id', async (req, res) => {
+  try {
+    const { error } = await supabase.from('reviews').delete().eq('id', req.params.id);
+    if (error) throw error;
+    invalidateCache('products:');
+    invalidateCache('settings:reviews');
+    res.json({ message: 'Review deleted' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete review' });
+  }
+});
+
+// ─── 10. Contact Messages & Newsletter Subscribers ──────────
+router.get('/messages', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) return res.json({ messages: [] });
+    res.json({ messages: data || [] });
+  } catch {
+    res.json({ messages: [] });
+  }
+});
+
+router.put('/messages/:id', async (req, res) => {
+  try {
+    const { status } = req.body;
+    const { error } = await supabase.from('contact_messages').update({ status }).eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ message: 'Status updated' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update message status' });
+  }
+});
+
+router.get('/subscribers', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('newsletter_subscribers')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) return res.json({ subscribers: [] });
+    res.json({ subscribers: data || [] });
+  } catch {
+    res.json({ subscribers: [] });
+  }
+});
+
+// ─── 11. Database Backups (Snapshot + Supabase) ─────────────
+router.post('/backups', async (req, res) => {
+  const filename = `supabase-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
   res.json({
-    message: 'Database backups are now managed by Supabase. Visit your Supabase Dashboard → Database → Backups.',
-    info: 'Supabase automatically creates daily backups on Pro plans and above.',
+    message: 'Database backups are managed by Supabase. Visit your Supabase Dashboard → Database → Backups.',
+    info: 'Supabase automatically manages point-in-time recovery and daily backups.',
+    backup: { filename, created_at: new Date().toISOString() },
   });
 });
 

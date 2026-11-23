@@ -1,13 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
-import { formatPrice } from '../../utils/api';
+import { useTheme } from '../../context/ThemeContext';
+import { formatPrice, getImageUrl } from '../../utils/api';
 import './CartDrawer.css';
 
 export default function CartDrawer() {
   const { items, isOpen, closeCart, updateQuantity, removeItem, subtotal, itemCount } = useCart();
+  const { getSetting } = useTheme();
   const drawerRef = useRef(null);
   const navigate = useNavigate();
+
+  const freeShippingThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999')) || 1999;
+  const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
+  const shippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
 
   // Close on escape
   useEffect(() => {
@@ -71,6 +77,18 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
+            {/* Free Shipping Progress Bar */}
+            <div className="cart-shipping-bar">
+              <p className="cart-shipping-bar__text">
+                {remainingForFree === 0
+                  ? '🎉 You unlocked FREE Express Shipping!'
+                  : <>Add <strong>{formatPrice(remainingForFree)}</strong> more for <strong>FREE Shipping</strong></>}
+              </p>
+              <div className="cart-shipping-bar__track">
+                <div className="cart-shipping-bar__fill" style={{ width: `${shippingProgress}%` }} />
+              </div>
+            </div>
+
             {/* Items */}
             <div className="cart-drawer__items">
               {items.map((item, index) => (
@@ -81,7 +99,7 @@ export default function CartDrawer() {
                     onClick={closeCart}
                   >
                     <img
-                      src={item.image}
+                      src={getImageUrl(item.image)}
                       alt={item.title}
                       className="cart-item__img"
                       loading="lazy"
@@ -115,6 +133,7 @@ export default function CartDrawer() {
                           className="cart-item__qty-btn"
                           onClick={() => updateQuantity(index, item.quantity + 1)}
                           aria-label="Increase quantity"
+                          disabled={item.stock && item.quantity >= Number(item.stock)}
                         >
                           +
                         </button>
@@ -154,12 +173,20 @@ export default function CartDrawer() {
               >
                 Checkout — {formatPrice(subtotal)}
               </button>
-              <button
-                className="btn btn--ghost btn--full"
-                onClick={() => { closeCart(); navigate('/shop'); }}
-              >
-                Continue Shopping
-              </button>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <button
+                  className="btn btn--outline btn--full"
+                  onClick={() => { closeCart(); navigate('/cart'); }}
+                >
+                  View Cart
+                </button>
+                <button
+                  className="btn btn--ghost btn--full"
+                  onClick={() => { closeCart(); navigate('/shop'); }}
+                >
+                  Continue Shopping
+                </button>
+              </div>
             </div>
           </>
         )}

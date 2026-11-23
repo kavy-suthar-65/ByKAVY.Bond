@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
+import { getImageUrl } from '../../utils/api';
 import './MegaMenu.css';
 
 // Category icons as inline SVGs
@@ -53,9 +55,9 @@ const CAT_ICON_LIST = [
 
 const QUICK_LINKS = [
   { label: 'New Arrivals', path: '/shop?sort=newest', emoji: '✨' },
-  { label: 'Best Sellers', path: '/shop?sort=bestsellers', emoji: '🔥' },
+  { label: 'Best Sellers', path: '/shop?sort=bestseller', emoji: '🔥' },
   { label: 'Sale & Offers', path: '/shop?sale=true', emoji: '🏷️' },
-  { label: 'Under ₹999', path: '/shop?maxPrice=999', emoji: '💸' },
+  { label: 'Under ₹999', path: '/shop?max_price=999', emoji: '💸' },
 ];
 
 const COLLECTIONS = [
@@ -64,8 +66,21 @@ const COLLECTIONS = [
   { label: 'Everyday Basics', path: '/shop?collection=everyday-basics', color: '#10b981' },
 ];
 
+const FALLBACK_CATS = [
+  { name: 'T-Shirts', slug: 't-shirts' },
+  { name: 'Shirts', slug: 'shirts' },
+  { name: 'Jeans', slug: 'jeans' },
+  { name: 'Dresses', slug: 'dresses' },
+  { name: 'Shoes', slug: 'shoes' },
+  { name: 'Bags', slug: 'bags' },
+];
+
 export default function MegaMenu({ categories = [], isOpen, onClose, onMouseEnter, onMouseLeave }) {
+  const { getSetting } = useTheme();
   if (!isOpen) return null;
+
+  const freeShip = Number(getSetting('shipping', 'free_shipping_threshold', '1999')).toLocaleString('en-IN');
+  const displayCategories = categories.length > 0 ? categories.slice(0, 6) : FALLBACK_CATS;
 
   return (
     <div className="mm-overlay" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
@@ -74,9 +89,9 @@ export default function MegaMenu({ categories = [], isOpen, onClose, onMouseEnte
         <div className="mm-section mm-section--categories">
           <p className="mm-label">Shop by Category</p>
           <div className="mm-cat-grid">
-            {categories.slice(0, 6).map((cat, i) => (
+            {displayCategories.map((cat, i) => (
               <Link
-                key={cat.id}
+                key={cat.id || cat.slug}
                 to={`/shop/${cat.slug}`}
                 onClick={onClose}
                 className="mm-cat-card"
@@ -86,23 +101,6 @@ export default function MegaMenu({ categories = [], isOpen, onClose, onMouseEnte
                 <span className="mm-cat-arrow">→</span>
               </Link>
             ))}
-            {/* Fallback if no categories */}
-            {categories.length === 0 && (
-              <>
-                {['T-Shirts', 'Pants', 'Jackets', 'Dresses', 'Shoes', 'Bags'].map((name, i) => (
-                  <Link
-                    key={name}
-                    to="/shop"
-                    onClick={onClose}
-                    className="mm-cat-card"
-                  >
-                    <span className="mm-cat-icon">{CAT_ICON_LIST[i]}</span>
-                    <span className="mm-cat-name">{name}</span>
-                    <span className="mm-cat-arrow">→</span>
-                  </Link>
-                ))}
-              </>
-            )}
           </div>
         </div>
 
@@ -148,7 +146,7 @@ export default function MegaMenu({ categories = [], isOpen, onClose, onMouseEnte
           <p className="mm-label">Featured</p>
           <div className="mm-banner">
             <img
-              src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&h=400&fit=crop"
+              src={getImageUrl('/storage/products/tee-crew-front.jpg')}
               alt="New Arrival - Organic Cotton Tees"
               className="mm-banner-img"
             />
@@ -165,7 +163,7 @@ export default function MegaMenu({ categories = [], isOpen, onClose, onMouseEnte
           {/* Promo strip */}
           <div className="mm-promo-strip">
             <span className="mm-promo-icon">🚚</span>
-            <span className="mm-promo-text">Free shipping on orders above <strong>₹1,999</strong></span>
+            <span className="mm-promo-text">Free shipping on orders above <strong>₹{freeShip}</strong></span>
           </div>
         </div>
       </div>

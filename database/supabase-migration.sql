@@ -249,6 +249,38 @@ CREATE TABLE IF NOT EXISTS shipping_rules (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Contact Messages
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT DEFAULT '',
+  order_number TEXT DEFAULT '',
+  subject TEXT DEFAULT '',
+  message TEXT NOT NULL,
+  status TEXT DEFAULT 'new' CHECK(status IN ('new', 'in_progress', 'resolved')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Newsletter Subscribers
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id BIGSERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Password Reset Tokens
+CREATE TABLE IF NOT EXISTS password_resets (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 
 -- ══════════════════════════════════════════
 -- 2. INDEXES
@@ -410,6 +442,11 @@ BEGIN
 
     UPDATE products SET stock = GREATEST(0, stock - (v_item->>'quantity')::INT)
     WHERE id = (v_item->>'product_id')::BIGINT;
+
+    IF NULLIF(v_item->>'variant_id', '') IS NOT NULL THEN
+      UPDATE product_variants SET stock = GREATEST(0, stock - (v_item->>'quantity')::INT)
+      WHERE id = (v_item->>'variant_id')::BIGINT;
+    END IF;
   END LOOP;
 
   -- Update coupon usage if applied
@@ -432,14 +469,15 @@ DECLARE
   v_customers INT;
   v_recent_orders JSON;
   v_top_products JSON;
+  v_sales_graph JSON;
 BEGIN
-  SELECT COALESCE(SUM(total), 0) INTO v_revenue FROM orders WHERE payment_status = 'paid';
+  SELECT COALESCE(SUM(total), 0) INTO v_revenue FROM orders WHERE payment_status = 'paid' OR (payment_method = 'cod' AND status != 'cancelled');
   SELECT COUNT(*)::int INTO v_orders FROM orders;
   SELECT COUNT(*)::int INTO v_products FROM products WHERE is_active = TRUE;
   SELECT COUNT(*)::int INTO v_customers FROM users WHERE role = 'customer';
 
   SELECT json_agg(t) INTO v_recent_orders FROM (
-    SELECT id, order_number, shipping_name, total, status, created_at
+    SELECT id, order_number, shipping_name, total, status, payment_status, created_at
     FROM orders ORDER BY created_at DESC LIMIT 5
   ) t;
 
@@ -449,25 +487,28 @@ BEGIN
     ORDER BY sales_count DESC LIMIT 5
   ) t;
 
+  SELECT json_agg(row_to_json(d)) INTO v_sales_graph FROM (
+    SELECT
+      TO_CHAR(gs.day_date, 'Dy') AS day,
+      COALESCE(SUM(o.total), 0)::numeric AS sales
+    FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') AS gs(day_date)
+    LEFT JOIN orders o
+      ON DATE(o.created_at) = DATE(gs.day_date)
+      AND o.status != 'cancelled'
+    GROUP BY gs.day_date
+    ORDER BY gs.day_date ASC
+  ) d;
+
   RETURN json_build_object(
     'stats', json_build_object(
       'revenue', v_revenue,
       'orders', v_orders,
       'products', v_products,
-      'customers', v_customers,
-      'conversion', '3.4%'
+      'customers', v_customers
     ),
     'recentOrders', COALESCE(v_recent_orders, '[]'::json),
     'topProducts', COALESCE(v_top_products, '[]'::json),
-    'salesGraph', json_build_array(
-      json_build_object('day', 'Mon', 'sales', ROUND(v_revenue * 0.10)),
-      json_build_object('day', 'Tue', 'sales', ROUND(v_revenue * 0.15)),
-      json_build_object('day', 'Wed', 'sales', ROUND(v_revenue * 0.12)),
-      json_build_object('day', 'Thu', 'sales', ROUND(v_revenue * 0.22)),
-      json_build_object('day', 'Fri', 'sales', ROUND(v_revenue * 0.18)),
-      json_build_object('day', 'Sat', 'sales', ROUND(v_revenue * 0.25)),
-      json_build_object('day', 'Sun', 'sales', ROUND(v_revenue * 0.28))
-    )
+    'salesGraph', COALESCE(v_sales_graph, '[]'::json)
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

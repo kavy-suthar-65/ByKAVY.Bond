@@ -14,6 +14,10 @@ export default function AdminSettings() {
   const [phone, setPhone] = useState(getSetting('general', 'contact_phone', ''));
   const [address, setAddress] = useState(getSetting('general', 'address', ''));
   const [whatsapp, setWhatsapp] = useState(getSetting('general', 'whatsapp_number', ''));
+  const [gstNumber, setGstNumber] = useState(getSetting('general', 'gst_number', ''));
+  const [maintenanceMode, setMaintenanceMode] = useState(getSetting('general', 'maintenance_mode', '0') === '1');
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(getSetting('shipping', 'free_shipping_threshold', '1999'));
+  const [defaultShippingCost, setDefaultShippingCost] = useState(getSetting('shipping', 'default_shipping_cost', '99'));
 
   // Announcement Bar States
   const [annoEnabled, setAnnoEnabled] = useState(
@@ -51,6 +55,10 @@ export default function AdminSettings() {
           { key: 'contact_phone', value: phone, group_name: 'general' },
           { key: 'address', value: address, group_name: 'general' },
           { key: 'whatsapp_number', value: whatsapp, group_name: 'general' },
+          { key: 'gst_number', value: gstNumber, group_name: 'general' },
+          { key: 'maintenance_mode', value: maintenanceMode ? '1' : '0', group_name: 'general' },
+          { key: 'free_shipping_threshold', value: freeShippingThreshold || '1999', group_name: 'shipping' },
+          { key: 'default_shipping_cost', value: defaultShippingCost || '99', group_name: 'shipping' },
         ],
       });
       await reloadSettings();
@@ -107,11 +115,11 @@ export default function AdminSettings() {
   };
 
   const handleBackup = async () => {
-    setBackupStatus('Creating backup...');
+    setBackupStatus('Checking backup status...');
     try {
       const res = await api.post('/admin/backups', {});
-      setBackupStatus(`Created: ${res.backup.filename}`);
-      toast.success('Backup created');
+      setBackupStatus(res.backup?.filename ? `Snapshot: ${res.backup.filename} — ${res.message}` : (res.message || 'Backup synced'));
+      toast.success('Backup status checked');
     } catch (err) {
       setBackupStatus('Backup failed');
       toast.error('Failed');
@@ -244,6 +252,26 @@ export default function AdminSettings() {
               <span className="help-text" style={{ fontSize: '11px', color: '#6B7280', marginTop: '4px', display: 'block' }}>
                 Include country code without <code>+</code>. Example: <code>91</code> for India, then number.
               </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="input-group">
+                <label className="input-label">Free Shipping Above (₹)</label>
+                <input type="number" className="input" value={freeShippingThreshold} onChange={(e) => setFreeShippingThreshold(e.target.value)} min="0" />
+              </div>
+              <div className="input-group">
+                <label className="input-label">Standard Shipping Fee (₹)</label>
+                <input type="number" className="input" value={defaultShippingCost} onChange={(e) => setDefaultShippingCost(e.target.value)} min="0" />
+              </div>
+            </div>
+            <div className="input-group">
+              <label className="input-label">Business GSTIN (Optional — shown on Tax Invoices)</label>
+              <input type="text" className="input" value={gstNumber} onChange={(e) => setGstNumber(e.target.value.toUpperCase())} placeholder="e.g. 24ABCDE1234F1Z5" />
+            </div>
+            <div className="input-group">
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}>
+                <input type="checkbox" checked={maintenanceMode} onChange={(e) => setMaintenanceMode(e.target.checked)} />
+                <span>Enable Maintenance Mode (Pause storefront for customers)</span>
+              </label>
             </div>
             <button type="submit" className="btn btn--primary btn--full" disabled={savingGeneral}>
               {savingGeneral ? 'Saving...' : 'Save General Settings'}
