@@ -95,6 +95,79 @@ const NAV_LINKS = [
   },
 ];
 
+const TRUST_PILL_ITEMS = [
+  {
+    id: 'cod',
+    iconClass: 'icon-emi',
+    img: trustCod,
+    title: 'COD Available',
+    sub: 'Cash on Delivery',
+  },
+  {
+    id: 'upi',
+    iconClass: 'icon-upi',
+    img: trustUpi,
+    title: 'UPI Accepted',
+    sub: 'Pay via GPay, PhonePe, Paytm & more',
+  },
+  {
+    id: 'razorpay',
+    iconClass: 'icon-razorpay',
+    img: trustRazorpay,
+    title: 'Razorpay Supported',
+    sub: 'Secure & Fast Payments',
+  },
+  {
+    id: 'cards',
+    iconClass: 'icon-cards',
+    img: trustCards,
+    title: 'All Cards Accepted',
+    sub: 'Visa, MasterCard, RuPay & more',
+  },
+  {
+    id: 'secure',
+    iconClass: 'icon-secure',
+    isGreen: true,
+    title: '100% Secure Payments',
+    sub: 'PCI-DSS Compliant',
+  },
+];
+
+function TrustPillGroup({ clone = false }) {
+  return (
+    <div
+      className={`features-pill-group${clone ? ' features-pill-group--clone' : ''}`}
+      aria-hidden={clone || undefined}
+    >
+      {TRUST_PILL_ITEMS.map((item, idx) => (
+        <div className="features-pill-slot" key={`${clone ? 'clone' : 'main'}-${item.id}`}>
+          <div className="feature-pill-item">
+            <div className={`feature-pill-icon ${item.iconClass}`}>
+              {item.img ? (
+                <img src={item.img} alt={clone ? '' : item.title} className="trust-icon-img" />
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <polyline points="9 12 11 14 15 10" />
+                </svg>
+              )}
+            </div>
+            <div className="feature-pill-text">
+              <span className={`feature-title${item.isGreen ? ' feature-title--green' : ''}`}>
+                {item.title}
+              </span>
+              <span className="feature-sub">{item.sub}</span>
+            </div>
+          </div>
+          <div
+            className={`pill-separator${idx === TRUST_PILL_ITEMS.length - 1 ? ' pill-separator--end' : ''}`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Header() {
   const { itemCount, toggleCart } = useCart();
   const { user, isAuthenticated } = useAuth();
@@ -380,70 +453,9 @@ export default function Header() {
           <div className="navbar-features-bar">
             <div className="navbar-features-container">
               <div className="features-pill-box">
-                {/* Item 1: COD Available */}
-                <div className="feature-pill-item">
-                  <div className="feature-pill-icon icon-emi">
-                    <img src={trustCod} alt="COD Available" className="trust-icon-img" />
-                  </div>
-                  <div className="feature-pill-text">
-                    <span className="feature-title">COD Available</span>
-                    <span className="feature-sub">Cash on Delivery</span>
-                  </div>
-                </div>
-
-                <div className="pill-separator" />
-
-                {/* Item 2: UPI Accepted */}
-                <div className="feature-pill-item">
-                  <div className="feature-pill-icon icon-upi">
-                    <img src={trustUpi} alt="UPI Accepted" className="trust-icon-img" />
-                  </div>
-                  <div className="feature-pill-text">
-                    <span className="feature-title">UPI Accepted</span>
-                    <span className="feature-sub">Pay via GPay, PhonePe, Paytm &amp; more</span>
-                  </div>
-                </div>
-
-                <div className="pill-separator" />
-
-                {/* Item 3: Razorpay Supported */}
-                <div className="feature-pill-item">
-                  <div className="feature-pill-icon icon-razorpay">
-                    <img src={trustRazorpay} alt="Razorpay Supported" className="trust-icon-img" />
-                  </div>
-                  <div className="feature-pill-text">
-                    <span className="feature-title">Razorpay Supported</span>
-                    <span className="feature-sub">Secure &amp; Fast Payments</span>
-                  </div>
-                </div>
-
-                <div className="pill-separator" />
-
-                {/* Item 4: All Cards Accepted */}
-                <div className="feature-pill-item">
-                  <div className="feature-pill-icon icon-cards">
-                    <img src={trustCards} alt="All Cards Accepted" className="trust-icon-img" />
-                  </div>
-                  <div className="feature-pill-text">
-                    <span className="feature-title">All Cards Accepted</span>
-                    <span className="feature-sub">Visa, MasterCard, RuPay &amp; more</span>
-                  </div>
-                </div>
-
-                <div className="pill-separator" />
-
-                {/* Item 5: 100% Secure Payments */}
-                <div className="feature-pill-item">
-                  <div className="feature-pill-icon icon-secure">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <polyline points="9 12 11 14 15 10" />
-                    </svg>
-                  </div>
-                  <div className="feature-pill-text">
-                    <span className="feature-title feature-title--green">100% Secure Payments</span>
-                    <span className="feature-sub">PCI-DSS Compliant</span>
-                  </div>
+                <div className="features-marquee-track">
+                  <TrustPillGroup />
+                  <TrustPillGroup clone />
                 </div>
               </div>
             </div>

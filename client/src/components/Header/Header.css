@@ -433,6 +433,34 @@
   padding: 10px 24px;
 }
 
+.features-marquee-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.features-pill-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.features-pill-group--clone {
+  display: none;
+}
+
+.features-pill-slot {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.pill-separator--end {
+  display: none;
+}
+
 .feature-pill-item {
   display: flex;
   align-items: center;
@@ -604,6 +632,14 @@
     display: none;
   }
 
+  /* Keep trust strip visible on mobile (no mouse hover on touch devices) */
+  .navbar-bottom-hover-zone {
+    max-height: 300px;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
   .delivery-pill-box {
     flex-direction: column;
     align-items: flex-start;
@@ -612,7 +648,62 @@
   }
 
   .features-pill-box {
-    border-radius: 18px;
+    border-radius: 999px;
+    padding: 8px 0;
+    overflow: hidden;
+  }
+
+  .features-marquee-track {
+    width: max-content;
+    will-change: transform;
+    animation: trustPillMarquee 26s linear infinite;
+  }
+
+  .features-pill-box:hover .features-marquee-track,
+  .features-pill-box:active .features-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .features-pill-group,
+  .features-pill-group--clone {
+    display: flex;
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .features-pill-slot {
+    flex: 0 0 auto;
+  }
+
+  .feature-pill-item {
+    flex: 0 0 auto;
+    min-width: auto;
+    padding: 0 12px;
+    gap: 10px;
+  }
+
+  .pill-separator {
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .pill-separator--end {
+    display: block;
+  }
+}
+
+@keyframes trustPillMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .features-marquee-track {
+    animation: none !important;
   }
 }
 
@@ -636,7 +727,19 @@
     height: 35px;
   }
   .features-pill-box {
-    padding: 8px 12px;
+    padding: 7px 0;
+  }
+  .feature-pill-item {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .feature-title {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .feature-sub {
+    font-size: 0.68rem;
+    white-space: nowrap;
   }
   .delivery-pill-box {
     padding: 8px 12px;
