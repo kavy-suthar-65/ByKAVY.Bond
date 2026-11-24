@@ -191,6 +191,11 @@ export default function Product() {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.title,
+      url: `https://bykavy.bond/product/${p.slug}`,
+      brand: {
+        '@type': 'Brand',
+        name: 'ByKAVY.bond',
+      },
       image: getImageUrl(p.primary_image),
       description: p.description || p.title,
       sku: p.sku || undefined,

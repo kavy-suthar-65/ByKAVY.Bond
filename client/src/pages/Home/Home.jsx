@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../utils/api';
+import { usePageMeta } from '../../utils/seo';
 import { useReveal } from '../../hooks/useHooks';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
@@ -96,6 +97,10 @@ function SaleBannerSlider() {
 }
 
 export default function Home() {
+  usePageMeta({
+    title: 'ByKAVY.bond — ELEVATE YOUR EVERYDAY',
+    description: 'ByKAVY.bond — Premium clothing for the modern individual. Shop the latest collections.',
+  });
   const initialCache = readHomeCache();
   const [featuredProducts, setFeaturedProducts] = useState(() => initialCache?.featured || []);
   const [newArrivals, setNewArrivals] = useState(() => initialCache?.newArrivals || []);

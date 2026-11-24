@@ -230,9 +230,9 @@ export async function seedDatabase() {
 
     // ── Default Settings ──────────────────────────
     const defaultSettings = [
-      { key: 'site_name', value: 'KAVY', group_name: 'general' },
+      { key: 'site_name', value: 'ByKAVY.bond', group_name: 'general' },
       { key: 'site_subtitle', value: 'Premium Clothing', group_name: 'general' },
-      { key: 'contact_email', value: 'contact@example.com', group_name: 'general' },
+      { key: 'contact_email', value: 'support@bykavy.bond', group_name: 'general' },
       { key: 'contact_phone', value: '+1 555 000 0000', group_name: 'general' },
       { key: 'address', value: '123 Main St, City, Country', group_name: 'general' },
       { key: 'currency', value: 'INR', group_name: 'general' },
@@ -242,8 +242,8 @@ export async function seedDatabase() {
       { key: 'twitter_url', value: 'https://twitter.com/example', group_name: 'social' },
       { key: 'youtube_url', value: '', group_name: 'social' },
       { key: 'pinterest_url', value: '', group_name: 'social' },
-      { key: 'meta_title', value: 'KAVY — Premium Clothing', group_name: 'seo' },
-      { key: 'meta_description', value: 'Shop premium quality clothing at KAVY.', group_name: 'seo' },
+      { key: 'meta_title', value: 'ByKAVY.bond — Premium Clothing', group_name: 'seo' },
+      { key: 'meta_description', value: 'Shop premium quality clothing at ByKAVY.bond.', group_name: 'seo' },
       { key: 'analytics_code', value: '', group_name: 'seo' },
       { key: 'theme_preset', value: 'black-white', group_name: 'theme' },
       { key: 'color_background', value: '#FFFFFF', group_name: 'theme' },

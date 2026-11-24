@@ -1,19 +1,41 @@
 import { useEffect } from 'react';
 
+const SITE_URL = 'https://bykavy.bond';
+
+function setMetaTag(attrName, attrVal, content) {
+  if (!content) return;
+  let el = document.querySelector(`meta[${attrName}="${attrVal}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrVal);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
 export function usePageMeta({ title, description, jsonLd }) {
   useEffect(() => {
-    if (title) {
-      document.title = title.includes('ByKAVY') ? title : `${title} — ByKAVY.bond`;
+    const resolvedTitle = title
+      ? (title.includes('ByKAVY') ? title : `${title} — ByKAVY.bond`)
+      : '';
+    if (resolvedTitle) {
+      document.title = resolvedTitle;
+      setMetaTag('property', 'og:title', resolvedTitle);
     }
     if (description) {
-      let meta = document.querySelector('meta[name="description"]');
-      if (!meta) {
-        meta = document.createElement('meta');
-        meta.setAttribute('name', 'description');
-        document.head.appendChild(meta);
-      }
-      meta.setAttribute('content', description);
+      setMetaTag('name', 'description', description);
+      setMetaTag('property', 'og:description', description);
     }
+
+    const pageUrl = `${SITE_URL}${window.location.pathname || '/'}`;
+    setMetaTag('property', 'og:url', pageUrl);
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', pageUrl);
 
     let scriptEl = null;
     if (jsonLd) {
