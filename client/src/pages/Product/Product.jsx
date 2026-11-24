@@ -204,7 +204,7 @@ export default function Product() {
   }, [productData]);
 
   usePageMeta({
-    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — ByKAVY.in` : 'Product — ByKAVY.in',
+    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — ByKAVY.bond` : 'Product — ByKAVY.bond',
     description: productData?.product?.meta_description || productData?.product?.description?.slice(0, 155),
     jsonLd,
   });

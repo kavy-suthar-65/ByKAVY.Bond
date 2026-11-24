@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { usePageMeta } from '../../utils/seo';
 
 export default function NotFound() {
-  usePageMeta({ title: '404 Page Not Found — ByKAVY.in' });
+  usePageMeta({ title: '404 Page Not Found — ByKAVY.bond' });
 
   return (
     <div

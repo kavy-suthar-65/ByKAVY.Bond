@@ -29,7 +29,7 @@ function AppShell() {
   if (maintenanceEnabled && !isAdminRoute && !isAuthRoute && !isLoggedAdmin) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '32px' }}>
-        <h1 style={{ fontSize: '2.25rem', marginBottom: '12px' }}>ByKAVY.in — We&apos;ll Be Right Back</h1>
+        <h1 style={{ fontSize: '2.25rem', marginBottom: '12px' }}>ByKAVY.bond — We&apos;ll Be Right Back</h1>
         <p style={{ color: '#64748b', maxWidth: '480px', lineHeight: 1.6 }}>
           Our store is undergoing a quick scheduled upgrade to bring you fresh drops. Please check back shortly!
         </p>

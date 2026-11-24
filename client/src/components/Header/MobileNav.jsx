@@ -51,7 +51,7 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
         {/* Close Button */}
         <div className="mobile-nav__header">
           <Link to="/" className="mobile-nav__logo" onClick={onClose}>
-            <img src={siteLogo} alt="ByKAVY.in" className="mobile-logo-img" />
+            <img src={siteLogo} alt="ByKAVY.bond" className="mobile-logo-img" />
           </Link>
           <button
             className="mobile-nav__close"

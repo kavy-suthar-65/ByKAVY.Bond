@@ -97,7 +97,7 @@ export default function StaticPage({ forcedSlug }) {
 
   const rawWhatsapp = getSetting('general', 'whatsapp_number', '919876543210').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${rawWhatsapp || '919876543210'}`;
-  const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'support@bykavy.in');
+  const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'support@bykavy.bond');
 
   useEffect(() => {
     async function loadPage() {
@@ -156,7 +156,7 @@ export default function StaticPage({ forcedSlug }) {
 
   const isContactPage = slug === 'contact' || slug === 'contact-us';
   const cleanTitle = page?.title
-    ? page.title.replace(/\s*—\s*ByKAVY\.in/i, '').replace(/\s*-\s*ByKAVY\.in/i, '')
+    ? page.title.replace(/\s*—\s*ByKAVY\.(?:bond|in)/i, '').replace(/\s*-\s*ByKAVY\.(?:bond|in)/i, '')
     : '';
 
   const processContent = (html) => {
@@ -226,7 +226,7 @@ export default function StaticPage({ forcedSlug }) {
             <span className="static-page__badge">
               {isContactPage ? 'Customer Care & Support' : 'Official Legal Policy'}
             </span>
-            <span className="static-page__domain">ByKAVY.in • Verified Store</span>
+            <span className="static-page__domain">ByKAVY.bond • Verified Store</span>
           </div>
 
           <h1 className="static-page__title">{cleanTitle}</h1>

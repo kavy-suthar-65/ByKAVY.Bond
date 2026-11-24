@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 export function usePageMeta({ title, description, jsonLd }) {
   useEffect(() => {
     if (title) {
-      document.title = title.includes('ByKAVY') ? title : `${title} — ByKAVY.in`;
+      document.title = title.includes('ByKAVY') ? title : `${title} — ByKAVY.bond`;
     }
     if (description) {
       let meta = document.querySelector('meta[name="description"]');

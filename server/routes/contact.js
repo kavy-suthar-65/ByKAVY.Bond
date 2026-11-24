@@ -40,7 +40,7 @@ router.post('/', async (req, res) => {
         to: supportEmail,
         subject: `[Contact] ${cleanRecord.subject} — ${cleanRecord.name}`,
         html: `
-          <h3>New Contact Inquiry on ByKAVY.in</h3>
+          <h3>New Contact Inquiry on ByKAVY.bond</h3>
           <p><strong>Name:</strong> ${cleanRecord.name}</p>
           <p><strong>Email:</strong> ${cleanRecord.email}</p>
           <p><strong>Phone:</strong> ${cleanRecord.phone || '—'}</p>

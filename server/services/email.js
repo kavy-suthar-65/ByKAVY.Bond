@@ -120,7 +120,7 @@ async function sendViaResend({ to, subject, html, fromName }) {
   }
 }
 
-async function deliverEmail({ to, subject, html, fromName = 'ByKAVY.in' }) {
+async function deliverEmail({ to, subject, html, fromName = 'ByKAVY.bond' }) {
   const providers = [
     { name: 'Brevo', fn: () => sendViaBrevo({ to, subject, html, fromName }) },
     { name: 'Resend', fn: () => sendViaResend({ to, subject, html, fromName }) },
@@ -290,7 +290,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
               <tr>
                 <td style="background-color: #f8fafc; padding: 20px 24px; border-top: 1px solid #f1f5f9; text-align: center;">
                   <p style="margin: 0 0 4px; color: #64748b; font-size: 11.5px; font-weight: 600;">
-                    ByKAVY.in — Luxury Fashion from Surat
+                    ByKAVY.bond — Luxury Fashion from Surat
                   </p>
                   <p style="margin: 0; color: #94a3b8; font-size: 11px;">
                     Textile Hub, Surat, Gujarat, India - 395006
@@ -343,7 +343,7 @@ export async function sendEmail({ to, subject, html, logTitle = 'BYKAVY EMAIL' }
     to: normalizedEmail,
     subject,
     html,
-    fromName: 'ByKAVY.in',
+    fromName: 'ByKAVY.bond',
   });
   if (delivery.live) {
     return { success: true, live: true };
@@ -360,12 +360,12 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Reset Your Password</h2>
         <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-          We received a request to reset the password for your ByKAVY.in account. Click the button below to choose a new password. This link expires in 30 minutes.
+          We received a request to reset the password for your ByKAVY.bond account. Click the button below to choose a new password. This link expires in 30 minutes.
         </p>
         <div style="text-align: center; margin: 28px 0;">
           <a href="${resetUrl}" style="display: inline-block; background: #000; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
@@ -381,7 +381,7 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
 
   const res = await sendEmail({
     to,
-    subject: 'Reset your ByKAVY.in password',
+    subject: 'Reset your ByKAVY.bond password',
     html,
     logTitle: 'PASSWORD RESET',
   });
@@ -405,11 +405,11 @@ export async function sendOrderConfirmationEmail({ to, orderNumber, customerName
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Order Confirmed — #${orderNumber}</h2>
-        <p style="font-size: 14px; color: #475569;">Hi ${customerName || 'Customer'}, thank you for shopping with ByKAVY.in!</p>
+        <p style="font-size: 14px; color: #475569;">Hi ${customerName || 'Customer'}, thank you for shopping with ByKAVY.bond!</p>
         <table style="width:100%; border-collapse:collapse; margin: 18px 0; font-size: 14px;">
           ${rows}
           <tr>
@@ -424,7 +424,7 @@ export async function sendOrderConfirmationEmail({ to, orderNumber, customerName
 
   return sendEmail({
     to,
-    subject: `Order Confirmed #${orderNumber} — ByKAVY.in`,
+    subject: `Order Confirmed #${orderNumber} — ByKAVY.bond`,
     html,
     logTitle: 'ORDER CONFIRMATION',
   });
@@ -438,7 +438,7 @@ export async function sendOrderStatusEmail({ to, orderNumber, status, trackingNu
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.IN</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Order #${orderNumber} Update</h2>
@@ -452,7 +452,7 @@ export async function sendOrderStatusEmail({ to, orderNumber, status, trackingNu
 
   return sendEmail({
     to,
-    subject: `Order #${orderNumber} is ${statusLabel} — ByKAVY.in`,
+    subject: `Order #${orderNumber} is ${statusLabel} — ByKAVY.bond`,
     html,
     logTitle: 'ORDER UPDATE',
   });

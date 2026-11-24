@@ -275,12 +275,12 @@ export async function seedDatabase() {
 
     // ── Default Static Pages ──────────────────────
     const pages = [
-      { title: 'About Us', slug: 'about', content: '<h2>About ByKAVY.in</h2><p>We believe in premium quality clothing crafted with care in Surat, India, without compromising on style or sustainability.</p>', is_published: true },
+      { title: 'About Us', slug: 'about', content: '<h2>About ByKAVY.bond</h2><p>We believe in premium quality clothing crafted with care in Surat, India, without compromising on style or sustainability.</p>', is_published: true },
       { title: 'Contact Us', slug: 'contact', content: '<h2>Get In Touch</h2><p>We\'d love to hear from you. Reach out via email, WhatsApp, or the contact form below.</p>', is_published: true },
       { title: 'Shipping Policy', slug: 'shipping-policy', content: '<h2>Shipping Policy</h2><p>Free shipping on orders above ₹1,999. Standard delivery across India: 2–5 business days.</p>', is_published: true },
       { title: 'Return & Refund Policy', slug: 'refund-policy', content: '<h2>Return & Refund Policy</h2><p>Easy 7-day returns and instant size exchanges with doorstep pickup.</p>', is_published: true },
       { title: 'Privacy Policy', slug: 'privacy-policy', content: '<h2>Privacy Policy</h2><p>Your privacy and data security are our top priority.</p>', is_published: true },
-      { title: 'Terms & Conditions', slug: 'terms-and-conditions', content: '<h2>Terms & Conditions</h2><p>By using ByKAVY.in you agree to these terms and conditions.</p>', is_published: true },
+      { title: 'Terms & Conditions', slug: 'terms-and-conditions', content: '<h2>Terms & Conditions</h2><p>By using ByKAVY.bond you agree to these terms and conditions.</p>', is_published: true },
       { title: 'Help Center & FAQs', slug: 'faqs', content: '<h2>Frequently Asked Questions</h2><p>Find quick answers about shipping, sizing, payments, and 7-day returns.</p>', is_published: true },
       { title: 'Track Your Order', slug: 'track-order', content: '<h2>Track Your Order</h2><p>Enter your Order Number and Email or Phone below to see live order status.</p>', is_published: true },
     ];

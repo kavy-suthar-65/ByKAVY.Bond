@@ -1,6 +1,6 @@
 import { formatDate, getImageUrl } from './api';
 
-export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support@bykavy.in' } = {}) {
+export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support@bykavy.bond' } = {}) {
   if (!ord) return false;
   const printWindow = window.open('', '_blank');
   if (!printWindow) return false;
@@ -34,7 +34,7 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Invoice #${orderNumber} — ByKAVY.in</title>
+        <title>Invoice #${orderNumber} — ByKAVY.bond</title>
         <style>
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif; padding: 40px; color: #111; background: #FFF; }
@@ -56,7 +56,7 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support
       <body>
         <div class="invoice-header">
           <div>
-            <div class="logo">ByKAVY.in</div>
+            <div class="logo">ByKAVY.bond</div>
             <p style="font-size: 13px; color: #555; margin-top: 4px;">Premium Clothing &amp; Lifestyle — Surat, India</p>
             ${gstNumber ? `<p style="font-size: 12px; color: #777;">GSTIN: ${gstNumber}</p>` : ''}
           </div>
@@ -124,7 +124,7 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support
         </table>
 
         <div class="invoice-footer">
-          <p>Thank you for shopping with ByKAVY.in! For customer support, email ${supportEmail}</p>
+          <p>Thank you for shopping with ByKAVY.bond! For customer support, email ${supportEmail}</p>
           <p style="margin-top: 4px;">This is a computer-generated invoice and requires no physical signature.</p>
         </div>
       </body>

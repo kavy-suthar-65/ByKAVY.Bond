@@ -296,9 +296,9 @@ export default function Header() {
             <span className="hamburger-line" />
           </button>
 
-          {/* BRAND LOGO DESIGN: ByKAVY.in */}
-          <Link to="/" className="navbar-logo" id="header-logo" aria-label="ByKAVY.in">
-            <img src={siteLogo} alt="ByKAVY.in - Store By Kavy" className="navbar-logo-img" />
+          {/* BRAND LOGO DESIGN: ByKAVY.bond */}
+          <Link to="/" className="navbar-logo" id="header-logo" aria-label="ByKAVY.bond">
+            <img src={siteLogo} alt="ByKAVY.bond - Store By Kavy" className="navbar-logo-img" />
           </Link>
 
           {/* 6 DESKTOP NAVIGATION BUTTONS */}

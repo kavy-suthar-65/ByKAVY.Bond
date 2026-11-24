@@ -258,7 +258,7 @@ export default function AdminLayout() {
               <img src={logoIcon} alt="" />
             </div>
             <div className="shopify-store-btn__info">
-              <span className="shopify-store-btn__name">ByKAVY.in</span>
+              <span className="shopify-store-btn__name">ByKAVY.bond</span>
               <span className="shopify-store-btn__sub">Admin Panel</span>
             </div>
             <svg className="shopify-store-btn__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

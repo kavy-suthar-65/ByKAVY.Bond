@@ -270,7 +270,7 @@ export default function Checkout() {
           key: payInit.key_id,
           amount: payInit.amount,
           currency: payInit.currency || 'INR',
-          name: 'ByKAVY.in',
+          name: 'ByKAVY.bond',
           description: `Order #${orderNumber}`,
           order_id: payInit.order_id,
           prefill: payInit.customer || { name, email, contact: phone },
