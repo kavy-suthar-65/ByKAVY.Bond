@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /kavy-admin-x7
+Disallow: /api/
+
+Sitemap: https://bykavy.in/sitemap.xml

@@ -12,7 +12,8 @@
     "start": "cross-env NODE_ENV=production node server.js",
     "import:sanhi": "node server/scripts/import_sanhi_clean.js",
     "seed:pinterest": "node server/scripts/seed_56_real_pinterest_products.js",
-    "seed": "node -e \"import('./server/config/database.js').then(m => m.seedDatabase())\""
+    "seed": "node -e \"import('./server/config/database.js').then(m => m.seedDatabase())\"",
+    "sitemap": "node server/scripts/generate_sitemap.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
