@@ -34,7 +34,7 @@ export default function Footer() {
     try {
       await api.post('/contact/newsletter', { email: email.trim() });
       setNewsletterStatus('success');
-      toast.success('Subscribed to ByKAVY updates!');
+      toast.success('Subscribed to KavyStore updates!');
       setEmail('');
       setTimeout(() => setNewsletterStatus('idle'), 4000);
     } catch (err) {
@@ -101,7 +101,7 @@ export default function Footer() {
       </div>
 
       {/* ─── 2. Shop Smarter. Live Better. — 6 Core Features Showcase ─── */}
-      <section className="footer-trust" aria-label="ByKAVY Store Features">
+      <section className="footer-trust" aria-label="KavyStore Features">
         <div className="footer-trust__ambient" aria-hidden="true" />
 
         <div className="footer-trust__header">
@@ -111,7 +111,7 @@ export default function Footer() {
             <div className="badge-trail-line" />
           </div>
           <p className="footer-trust__subtitle">
-            Everything built into <strong>ByKAVY.bond</strong> for effortless style, trusted checkout, and fast pan-India delivery.
+            Everything built into <strong>KavyStore</strong> for effortless style, trusted checkout, and fast pan-India delivery.
           </p>
         </div>
 
@@ -427,7 +427,7 @@ export default function Footer() {
             {/* Col 1: Brand */}
             <div className="footer-main__col footer-main__col--brand">
               <Link to="/" className="footer-logo">
-                <img src={siteLogoWhite} alt="ByKAVY.bond" className="footer-logo-img" />
+                <img src={siteLogoWhite} alt="KavyStore" className="footer-logo-img" />
               </Link>
               <p className="footer-brand__tagline">
                 Fashion that speaks your style. Shop the latest trends from Surat, delivered across India.
@@ -581,7 +581,7 @@ export default function Footer() {
         <div className="container">
           <div className="footer-bottom">
             <p className="footer-copyright">
-              © {new Date().getFullYear()} <span>ByKAVY.bond</span>. All Rights Reserved. Made with ♥ in Surat, India.
+              © {new Date().getFullYear()} <span>KavyStore</span>. All Rights Reserved. Made with ♥ in Surat, India.
             </p>
 
             <div className="footer-bottom-links">

@@ -117,7 +117,7 @@ export default function AdminDashboard() {
       <div className="sp-page-header">
         <div>
           <h1 className="sp-page-title">Overview</h1>
-          <p className="sp-page-subtitle">ByKAVY.bond store performance</p>
+          <p className="sp-page-subtitle">KavyStore store performance</p>
         </div>
         <div className="sp-page-header__actions">
           <Link to="/kavy-admin-x7/products/new" className="shopify-btn shopify-btn--primary">

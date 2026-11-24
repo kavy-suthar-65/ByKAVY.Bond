@@ -90,7 +90,8 @@
   width: 32px;
   height: 32px;
   border-radius: var(--sp-radius-sm);
-  background: rgba(255,255,255,0.12);
+  background: #ffffff;
+  padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;

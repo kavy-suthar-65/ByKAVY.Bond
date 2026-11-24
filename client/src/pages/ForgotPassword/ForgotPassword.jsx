@@ -37,7 +37,7 @@ export default function ForgotPassword() {
         
         <div className="auth-brand-badge">
           <span className="auth-badge-dot"></span>
-          <span>ByKAVY Account Recovery</span>
+          <span>KavyStore Account Recovery</span>
         </div>
 
         <div className="auth-card-modern">

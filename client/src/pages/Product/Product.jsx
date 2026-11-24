@@ -194,7 +194,7 @@ export default function Product() {
       url: `https://bykavy.bond/product/${p.slug}`,
       brand: {
         '@type': 'Brand',
-        name: 'ByKAVY.bond',
+        name: 'KavyStore',
       },
       image: getImageUrl(p.primary_image),
       description: p.description || p.title,
@@ -209,7 +209,7 @@ export default function Product() {
   }, [productData]);
 
   usePageMeta({
-    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — ByKAVY.bond` : 'Product — ByKAVY.bond',
+    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — KavyStore` : 'Product — KavyStore',
     description: productData?.product?.meta_description || productData?.product?.description?.slice(0, 155),
     jsonLd,
   });
@@ -374,7 +374,7 @@ export default function Product() {
       try {
         await navigator.share({
           title: product.title,
-          text: `Check out ${product.title} on KAVY`,
+          text: `Check out ${product.title} on KavyStore`,
           url: window.location.href,
         });
       } catch (err) {
@@ -782,7 +782,7 @@ export default function Product() {
                     </svg>
                   </div>
                   <div className="feature-icon-text">
-                    <strong>Authentic ByKAVY</strong>
+                    <strong>Authentic KavyStore</strong>
                     <span>Hand-inspected luxury craftsmanship</span>
                   </div>
                 </div>
@@ -863,7 +863,7 @@ export default function Product() {
       <section className="section product-reviews-section" id="reviews" style={{ paddingTop: '24px' }}>
         <div className="section__header">
           <h2 className="section__title">Customer Reviews ({reviews.length})</h2>
-          <p className="section__subtitle">Verified feedback &amp; ratings from ByKAVY shoppers</p>
+          <p className="section__subtitle">Verified feedback &amp; ratings from KavyStore shoppers</p>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '24px', alignItems: 'start' }}>

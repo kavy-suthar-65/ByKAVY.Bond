@@ -98,8 +98,8 @@ function SaleBannerSlider() {
 
 export default function Home() {
   usePageMeta({
-    title: 'ByKAVY.bond — ELEVATE YOUR EVERYDAY',
-    description: 'ByKAVY.bond — Premium clothing for the modern individual. Shop the latest collections.',
+    title: 'KavyStore — ELEVATE YOUR EVERYDAY',
+    description: 'KavyStore — Premium clothing for the modern individual. Shop the latest collections.',
   });
   const initialCache = readHomeCache();
   const [featuredProducts, setFeaturedProducts] = useState(() => initialCache?.featured || []);
@@ -186,7 +186,7 @@ export default function Home() {
 
         <div className="hero-banner__bottom-wrap container">
           <div className="hero-banner__meta animate-fade-up">
-            <span className="hero-banner__tagline">KAVY — SUMMER 2026</span>
+            <span className="hero-banner__tagline">KAVYSTORE — SUMMER 2026</span>
             <h1 className="hero-banner__title">Redefining Minimal Elegance</h1>
           </div>
 

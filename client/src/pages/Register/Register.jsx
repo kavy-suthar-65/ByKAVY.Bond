@@ -133,7 +133,7 @@ export default function Register() {
         {/* Brand Header */}
         <div className="auth-brand-badge">
           <span className="auth-badge-dot"></span>
-          <span>ByKAVY Membership</span>
+          <span>KavyStore Membership</span>
         </div>
 
         <div className="auth-card-modern">
@@ -145,7 +145,7 @@ export default function Register() {
             <p className="auth-subtitle-modern">
               {step === 'otp'
                 ? `Enter the 6-digit code sent to ${email} to activate your account.`
-                : 'Join ByKAVY for personalized style, rapid checkout & doorstep tracking.'}
+                : 'Join KavyStore for personalized style, rapid checkout & doorstep tracking.'}
             </p>
           </div>
 
@@ -327,7 +327,7 @@ export default function Register() {
               </button>
 
               <p className="auth-terms-note">
-                By creating an account, you agree to ByKAVY's{' '}
+                By creating an account, you agree to KavyStore's{' '}
                 <Link to="/page/terms-and-conditions">Terms &amp; Conditions</Link> and{' '}
                 <Link to="/page/privacy-policy">Privacy Policy</Link>.
               </p>

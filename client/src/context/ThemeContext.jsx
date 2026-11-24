@@ -98,7 +98,7 @@ export function ThemeProvider({ children }) {
     return fallback;
   }, [settings]);
 
-  const siteName = getSetting('general', 'site_name', 'ByKAVY.bond');
+  const siteName = getSetting('general', 'site_name', 'KavyStore');
   const siteSubtitle = getSetting('general', 'site_subtitle', 'Premium Clothing');
   const currencySymbol = getSetting('general', 'currency_symbol', '₹');
 

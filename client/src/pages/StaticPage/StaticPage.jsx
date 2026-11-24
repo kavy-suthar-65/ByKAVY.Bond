@@ -156,7 +156,7 @@ export default function StaticPage({ forcedSlug }) {
 
   const isContactPage = slug === 'contact' || slug === 'contact-us';
   const cleanTitle = page?.title
-    ? page.title.replace(/\s*—\s*ByKAVY\.(?:bond|in)/i, '').replace(/\s*-\s*ByKAVY\.(?:bond|in)/i, '')
+    ? page.title.replace(/\s*[—-]\s*(?:ByKAVY\.(?:bond|in)|KavyStore)/i, '')
     : '';
 
   const processContent = (html) => {
@@ -226,7 +226,7 @@ export default function StaticPage({ forcedSlug }) {
             <span className="static-page__badge">
               {isContactPage ? 'Customer Care & Support' : 'Official Legal Policy'}
             </span>
-            <span className="static-page__domain">ByKAVY.bond • Verified Store</span>
+            <span className="static-page__domain">KavyStore • Verified Store</span>
           </div>
 
           <h1 className="static-page__title">{cleanTitle}</h1>
@@ -332,7 +332,7 @@ export default function StaticPage({ forcedSlug }) {
                   </svg>
                 </div>
                 <h3 className="contact-card__title">Registered Office</h3>
-                <p className="contact-card__desc">ByKAVY Studio & Warehouse</p>
+                <p className="contact-card__desc">KavyStore Studio & Warehouse</p>
                 <span className="contact-card__highlight">Surat, Gujarat, India - 395006</span>
               </div>
             </div>

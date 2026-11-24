@@ -11,7 +11,7 @@ export default function Wishlist() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  usePageMeta({ title: 'My Wishlist — ByKAVY.bond', description: 'View and manage your saved favorites on ByKAVY.bond.' });
+  usePageMeta({ title: 'My Wishlist — KavyStore', description: 'View and manage your saved favorites on KavyStore.' });
 
   useEffect(() => {
     let active = true;

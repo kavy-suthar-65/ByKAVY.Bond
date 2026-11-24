@@ -120,7 +120,7 @@ async function sendViaResend({ to, subject, html, fromName }) {
   }
 }
 
-async function deliverEmail({ to, subject, html, fromName = 'ByKAVY.bond' }) {
+async function deliverEmail({ to, subject, html, fromName = 'KavyStore' }) {
   const providers = [
     { name: 'Brevo', fn: () => sendViaBrevo({ to, subject, html, fromName }) },
     { name: 'Resend', fn: () => sendViaResend({ to, subject, html, fromName }) },
@@ -216,7 +216,7 @@ export function verifyOtp(email, enteredOtp) {
 }
 
 /**
- * Send OTP Email to user with Luxury ByKAVY branded template
+ * Send OTP Email to user with Luxury KavyStore branded template
  */
 export async function sendOtpEmail({ to, otp, type = 'login' }) {
   const normalizedEmail = to.toLowerCase().trim();
@@ -224,8 +224,8 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
   const title = type === 'register' ? 'Verify Your Account' : 'Your Login Security Code';
   const subtitle =
     type === 'register'
-      ? 'Welcome to ByKAVY. Please verify your Gmail address to complete your registration.'
-      : 'Use the one-time verification code below to securely sign in to your ByKAVY account.';
+      ? 'Welcome to KavyStore. Please verify your Gmail address to complete your registration.'
+      : 'Use the one-time verification code below to securely sign in to your KavyStore account.';
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -245,7 +245,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
               <tr>
                 <td align="center" style="background-color: #000000; padding: 32px 24px; border-bottom: 3px solid #f97316;">
                   <h1 style="margin: 0; color: #ffffff; font-size: 26px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase;">
-                    BYKAVY
+                    KAVYSTORE
                   </h1>
                   <p style="margin: 6px 0 0; color: #94a3b8; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">
                     Official Security Verification
@@ -276,7 +276,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
                   <!-- Validity Notice -->
                   <div style="background-color: #fff7ed; border-left: 3px solid #f97316; border-radius: 6px; padding: 12px 16px; margin-bottom: 24px;">
                     <p style="margin: 0; font-size: 12.5px; color: #9a3412; line-height: 1.5;">
-                      ⏰ <strong>Valid for 10 minutes.</strong> Never share this OTP with anyone, including ByKAVY representatives.
+                      ⏰ <strong>Valid for 10 minutes.</strong> Never share this OTP with anyone, including KavyStore representatives.
                     </p>
                   </div>
 
@@ -290,7 +290,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
               <tr>
                 <td style="background-color: #f8fafc; padding: 20px 24px; border-top: 1px solid #f1f5f9; text-align: center;">
                   <p style="margin: 0 0 4px; color: #64748b; font-size: 11.5px; font-weight: 600;">
-                    ByKAVY.bond — Luxury Fashion from Surat
+                    KavyStore — Luxury Fashion from Surat
                   </p>
                   <p style="margin: 0; color: #94a3b8; font-size: 11px;">
                     Textile Hub, Surat, Gujarat, India - 395006
@@ -308,9 +308,9 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
 
   const delivery = await deliverEmail({
     to: normalizedEmail,
-    subject: `[${otp}] Your ByKAVY Verification Code`,
+    subject: `[${otp}] Your KavyStore Verification Code`,
     html: htmlContent,
-    fromName: 'ByKAVY Security',
+    fromName: 'KavyStore Security',
   });
 
   if (delivery.live) {
@@ -321,7 +321,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
   // Never generate or expose simulated OTPs on deployed environments (Railway, Vercel, Render, or production)
   if (!isDeployedEnvironment()) {
     console.log('\n════════════════════════════════════════════════════════════');
-    console.log(`🔐 [BYKAVY OTP VERIFICATION]`);
+    console.log(`🔐 [KAVYSTORE OTP VERIFICATION]`);
     console.log(`📧 Target Gmail / Email : ${normalizedEmail}`);
     console.log(`🔑 6-Digit OTP Code     : ${otp}`);
     console.log(`⏳ Expiration           : 10 minutes`);
@@ -335,7 +335,7 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
 /**
  * Generic HTML email sender with graceful console fallback
  */
-export async function sendEmail({ to, subject, html, logTitle = 'BYKAVY EMAIL' }) {
+export async function sendEmail({ to, subject, html, logTitle = 'KAVYSTORE EMAIL' }) {
   const normalizedEmail = String(to || '').toLowerCase().trim();
   if (!normalizedEmail) return { success: false, live: false };
 
@@ -343,7 +343,7 @@ export async function sendEmail({ to, subject, html, logTitle = 'BYKAVY EMAIL' }
     to: normalizedEmail,
     subject,
     html,
-    fromName: 'ByKAVY.bond',
+    fromName: 'KavyStore',
   });
   if (delivery.live) {
     return { success: true, live: true };
@@ -360,12 +360,12 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">KAVYSTORE</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Reset Your Password</h2>
         <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-          We received a request to reset the password for your ByKAVY.bond account. Click the button below to choose a new password. This link expires in 30 minutes.
+          We received a request to reset the password for your KavyStore account. Click the button below to choose a new password. This link expires in 30 minutes.
         </p>
         <div style="text-align: center; margin: 28px 0;">
           <a href="${resetUrl}" style="display: inline-block; background: #000; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
@@ -381,7 +381,7 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
 
   const res = await sendEmail({
     to,
-    subject: 'Reset your ByKAVY.bond password',
+    subject: 'Reset your KavyStore password',
     html,
     logTitle: 'PASSWORD RESET',
   });
@@ -405,11 +405,11 @@ export async function sendOrderConfirmationEmail({ to, orderNumber, customerName
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">KAVYSTORE</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Order Confirmed — #${orderNumber}</h2>
-        <p style="font-size: 14px; color: #475569;">Hi ${customerName || 'Customer'}, thank you for shopping with ByKAVY.bond!</p>
+        <p style="font-size: 14px; color: #475569;">Hi ${customerName || 'Customer'}, thank you for shopping with KavyStore!</p>
         <table style="width:100%; border-collapse:collapse; margin: 18px 0; font-size: 14px;">
           ${rows}
           <tr>
@@ -424,7 +424,7 @@ export async function sendOrderConfirmationEmail({ to, orderNumber, customerName
 
   return sendEmail({
     to,
-    subject: `Order Confirmed #${orderNumber} — ByKAVY.bond`,
+    subject: `Order Confirmed #${orderNumber} — KavyStore`,
     html,
     logTitle: 'ORDER CONFIRMATION',
   });
@@ -438,7 +438,7 @@ export async function sendOrderStatusEmail({ to, orderNumber, status, trackingNu
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #000; color: #fff; padding: 24px; text-align: center;">
-        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">BYKAVY.BOND</h1>
+        <h1 style="margin: 0; letter-spacing: 0.14em; font-size: 22px;">KAVYSTORE</h1>
       </div>
       <div style="padding: 28px 24px; color: #1e293b;">
         <h2 style="margin-top: 0;">Order #${orderNumber} Update</h2>
@@ -452,7 +452,7 @@ export async function sendOrderStatusEmail({ to, orderNumber, status, trackingNu
 
   return sendEmail({
     to,
-    subject: `Order #${orderNumber} is ${statusLabel} — ByKAVY.bond`,
+    subject: `Order #${orderNumber} is ${statusLabel} — KavyStore`,
     html,
     logTitle: 'ORDER UPDATE',
   });

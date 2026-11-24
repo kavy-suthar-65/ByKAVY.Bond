@@ -16,7 +16,7 @@ function setMetaTag(attrName, attrVal, content) {
 export function usePageMeta({ title, description, jsonLd }) {
   useEffect(() => {
     const resolvedTitle = title
-      ? (title.includes('ByKAVY') ? title : `${title} — ByKAVY.bond`)
+      ? (title.includes('KavyStore') ? title : `${title} — KavyStore`)
       : '';
     if (resolvedTitle) {
       document.title = resolvedTitle;

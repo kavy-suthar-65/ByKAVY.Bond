@@ -219,6 +219,10 @@ export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  useEffect(() => {
+    document.title = 'KavyStore — Admin Panel';
+  }, [location.pathname]);
+
   if (!user || !isAdmin) {
     return (
       <div className="admin-denied">
@@ -255,10 +259,10 @@ export default function AdminLayout() {
         <div className="shopify-sidebar__header">
           <Link to="/kavy-admin-x7" className="shopify-store-btn" onClick={() => setMobileOpen(false)}>
             <div className="shopify-store-btn__icon">
-              <img src={logoIcon} alt="" />
+              <img src={logoIcon} alt="KavyStore" />
             </div>
             <div className="shopify-store-btn__info">
-              <span className="shopify-store-btn__name">ByKAVY.bond</span>
+              <span className="shopify-store-btn__name">KavyStore</span>
               <span className="shopify-store-btn__sub">Admin Panel</span>
             </div>
             <svg className="shopify-store-btn__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

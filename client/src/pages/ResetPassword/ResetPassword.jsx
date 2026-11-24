@@ -51,7 +51,7 @@ export default function ResetPassword() {
       <div className="auth-container">
         <div className="auth-brand-badge">
           <span className="auth-badge-dot"></span>
-          <span>ByKAVY Security</span>
+          <span>KavyStore Security</span>
         </div>
 
         <div className="auth-card-modern">
