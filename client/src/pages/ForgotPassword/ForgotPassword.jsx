@@ -22,7 +22,7 @@ export default function ForgotPassword() {
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password', { email });
-      if (res.simulatedResetUrl) setSimulatedResetUrl(res.simulatedResetUrl);
+      if (!import.meta.env.PROD && res.simulatedResetUrl) setSimulatedResetUrl(res.simulatedResetUrl);
       setSubmitted(true);
     } catch (err) {
       setError(err.message || 'Failed to send reset email');
@@ -63,7 +63,7 @@ export default function ForgotPassword() {
               <p style={{ fontSize: '13.5px', color: '#64748b', lineHeight: 1.6, margin: '0 0 24px' }}>
                 If an account exists for <strong>{email}</strong>, you will receive password reset instructions shortly.
               </p>
-              {simulatedResetUrl && (
+              {!import.meta.env.PROD && simulatedResetUrl && (
                 <div className="auth-alert-info" style={{ marginBottom: '16px', wordBreak: 'break-all' }}>
                   <span>🔗 Dev Reset Link: <a href={simulatedResetUrl} style={{ textDecoration: 'underline', fontWeight: 600 }}>Open Reset Page</a></span>
                 </div>

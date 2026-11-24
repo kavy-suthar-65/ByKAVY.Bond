@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { authenticateToken } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
-import { generateAndStoreOtp, verifyOtp, sendOtpEmail, sendPasswordResetEmail } from '../services/email.js';
+import { generateAndStoreOtp, verifyOtp, sendOtpEmail, sendPasswordResetEmail, isDeployedEnvironment } from '../services/email.js';
 
 const router = Router();
 const resetTokenFallbackStore = new Map();
@@ -90,8 +90,8 @@ router.post('/send-otp', async (req, res) => {
       success: true,
       message: `A 6-digit verification code has been sent to ${normalizedEmail}`,
       liveEmail: emailResult.live,
-      // Provide simulated OTP only in non-production mode
-      simulatedOtp: emailResult.simulatedOtp || undefined,
+      // Provide simulated OTP only in local development (never on deployed servers)
+      simulatedOtp: !isDeployedEnvironment() ? emailResult.simulatedOtp || undefined : undefined,
     });
   } catch (err) {
     console.error('[Auth] Send OTP error:', err.message);
@@ -393,7 +393,7 @@ router.post('/forgot-password', async (req, res) => {
       const resetUrl = `${origin.replace(/\/+$/, '')}/reset-password?token=${rawToken}&email=${encodeURIComponent(normalizedEmail)}`;
 
       const emailRes = await sendPasswordResetEmail({ to: normalizedEmail, resetUrl });
-      if (!emailRes.live && process.env.NODE_ENV !== 'production') {
+      if (!emailRes.live && !isDeployedEnvironment()) {
         simulatedResetUrl = resetUrl;
       }
     }

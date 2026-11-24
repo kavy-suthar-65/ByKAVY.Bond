@@ -61,6 +61,9 @@ async function request(endpoint, options = {}) {
       body = JSON.stringify(body);
     }
 
+    const controller = !options.signal ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs || 25000) : null;
+
     let response;
     try {
       response = await fetch(url, {
@@ -68,10 +71,16 @@ async function request(endpoint, options = {}) {
         headers,
         body,
         credentials: 'include',
+        signal: options.signal || controller?.signal,
       });
     } catch (netErr) {
+      if (netErr?.name === 'AbortError') {
+        throw new Error('Server took too long to respond. Please try again in a moment.');
+      }
       console.error('[API Network Error]', netErr);
       throw new Error('Server connection error. Please make sure backend is running.');
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
 
     const contentType = response.headers.get('content-type') || '';

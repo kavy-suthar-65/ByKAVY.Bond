@@ -3,6 +3,19 @@ import nodemailer from 'nodemailer';
 // In-memory OTP storage: email -> { otp, expiresAt, attempts }
 const otpStore = new Map();
 
+export function isDeployedEnvironment() {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    Boolean(
+      process.env.RAILWAY_ENVIRONMENT ||
+        process.env.RAILWAY_PROJECT_ID ||
+        process.env.VERCEL ||
+        process.env.VERCEL_ENV ||
+        process.env.RENDER
+    )
+  );
+}
+
 function extractEmailAddress(raw) {
   if (!raw) return '';
   const match = String(raw).match(/<([^>]+)>/);
@@ -75,8 +88,10 @@ async function sendViaResend({ to, subject, html, fromName }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return null;
 
-  const rawFrom = process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
-  const senderEmail = extractEmailAddress(rawFrom) || 'onboarding@resend.dev';
+  const explicitFrom = extractEmailAddress(process.env.RESEND_FROM);
+  const fallbackFrom = extractEmailAddress(process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER);
+  const isPublicFreeDomain = /@(gmail|googlemail|yahoo|outlook|hotmail|live)\.com$/i.test(fallbackFrom);
+  const senderEmail = explicitFrom || (!isPublicFreeDomain && fallbackFrom ? fallbackFrom : 'onboarding@resend.dev');
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -122,17 +137,30 @@ async function deliverEmail({ to, subject, html, fromName = 'ByKAVY.in' }) {
 
   const transporter = getTransporter();
   if (transporter) {
+    let smtpTimer;
     try {
       const fromEmail = extractEmailAddress(process.env.SMTP_FROM || process.env.SMTP_USER || process.env.EMAIL_USER);
-      await transporter.sendMail({
-        from: `"${fromName}" <${fromEmail}>`,
-        to,
-        subject,
-        html,
-      });
+      await Promise.race([
+        transporter.sendMail({
+          from: `"${fromName}" <${fromEmail}>`,
+          to,
+          subject,
+          html,
+        }),
+        new Promise((_, reject) => {
+          smtpTimer = setTimeout(() => reject(new Error('SMTP delivery timed out')), 10000);
+        }),
+      ]);
       return { success: true, live: true, provider: 'smtp' };
     } catch (err) {
       console.error('[Email Service] Failed to send live email via SMTP:', err.message);
+    } finally {
+      clearTimeout(smtpTimer);
+      try {
+        transporter.close();
+      } catch {
+        // ignore close error
+      }
     }
   }
 
@@ -290,8 +318,8 @@ export async function sendOtpEmail({ to, otp, type = 'login' }) {
     return { success: true, live: true };
   }
 
-  // If no live email provider is active, log prominently in non-production for local testing
-  if (process.env.NODE_ENV !== 'production') {
+  // Never generate or expose simulated OTPs on deployed environments (Railway, Vercel, Render, or production)
+  if (!isDeployedEnvironment()) {
     console.log('\n════════════════════════════════════════════════════════════');
     console.log(`🔐 [BYKAVY OTP VERIFICATION]`);
     console.log(`📧 Target Gmail / Email : ${normalizedEmail}`);

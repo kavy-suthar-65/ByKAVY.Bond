@@ -73,14 +73,19 @@ export default function Register() {
     }
 
     setSubmitting(true);
+    setSimulatedCode('');
     try {
       // Send 6-digit OTP code to user's Gmail
       const res = await sendOtp(email, 'register');
+      if (import.meta.env.PROD && res.liveEmail === false) {
+        setError('Could not send verification email right now (email service not configured on server). Please try again later.');
+        return;
+      }
       setStep('otp');
       setResendTimer(60);
       toast.success(res.message || 'OTP verification code sent to your Gmail!');
 
-      if (res.simulatedOtp) {
+      if (!import.meta.env.PROD && res.simulatedOtp) {
         setSimulatedCode(res.simulatedOtp);
       }
     } catch (err) {
@@ -156,8 +161,8 @@ export default function Register() {
             </div>
           )}
 
-          {/* Test Code Banner */}
-          {simulatedCode && step === 'otp' && (
+          {/* Test Code Banner (local dev only) */}
+          {!import.meta.env.PROD && simulatedCode && step === 'otp' && (
             <div className="auth-alert-info">
               <span>🔑 Test Code: <strong>{simulatedCode}</strong> (Or check server console)</span>
             </div>

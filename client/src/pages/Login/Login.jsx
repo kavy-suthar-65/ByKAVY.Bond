@@ -56,13 +56,18 @@ export default function Login() {
     }
 
     setSubmitting(true);
+    setSimulatedCode('');
     try {
       const res = await sendOtp(email, 'login');
+      if (import.meta.env.PROD && res.liveEmail === false) {
+        setError('Could not send OTP email right now (email service not configured on server). Please use Password login or try again later.');
+        return;
+      }
       setOtpSent(true);
       setResendTimer(60);
       toast.success(res.message || 'OTP sent successfully to your email');
 
-      if (res.simulatedOtp) {
+      if (!import.meta.env.PROD && res.simulatedOtp) {
         setSimulatedCode(res.simulatedOtp);
       }
     } catch (err) {
@@ -154,8 +159,8 @@ export default function Login() {
             </div>
           )}
 
-          {/* Test / Dev OTP notice if simulated */}
-          {simulatedCode && otpSent && (
+          {/* Test / Dev OTP notice if simulated (local dev only) */}
+          {!import.meta.env.PROD && simulatedCode && otpSent && (
             <div className="auth-alert-info">
               <span>🔑 Test Code: <strong>{simulatedCode}</strong> (Or check server console)</span>
             </div>
