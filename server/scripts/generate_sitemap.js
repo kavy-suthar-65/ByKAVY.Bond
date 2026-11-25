@@ -7,7 +7,7 @@ import { supabase } from '../config/supabase.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const SITE_URL = (process.env.SITE_URL || 'https://bykavy.bond').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://kavystore.bond').replace(/\/+$/, '');
 const OUTPUT_PATH = path.resolve(__dirname, '../../client/public/sitemap.xml');
 
 const STATIC_ROUTES = [

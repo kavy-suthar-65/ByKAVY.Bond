@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://bykavy.bond/sitemap.xml
+Sitemap: https://kavystore.bond/sitemap.xml
