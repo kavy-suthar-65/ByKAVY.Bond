@@ -78,7 +78,7 @@ export default function OrderConfirmation() {
   const handlePrint = () => {
     const ok = printOrderInvoice(order, {
       gstNumber: getSetting('general', 'gst_number', ''),
-      supportEmail: getSetting('general', 'contact_email', 'support@bykavy.bond'),
+      supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
     });
     if (!ok) toast.error('Please allow popups to download/print your invoice.');
   };

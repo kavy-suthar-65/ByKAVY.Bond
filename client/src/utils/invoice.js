@@ -1,6 +1,6 @@
 import { formatDate, getImageUrl } from './api';
 
-export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'support@bykavy.bond' } = {}) {
+export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'kavy6565@gmail.com' } = {}) {
   if (!ord) return false;
   const printWindow = window.open('', '_blank');
   if (!printWindow) return false;

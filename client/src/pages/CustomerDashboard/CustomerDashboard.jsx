@@ -354,7 +354,7 @@ export default function CustomerDashboard() {
                       onClick={() => {
                         const ok = printOrderInvoice(selectedOrder, {
                           gstNumber: getSetting('general', 'gst_number', ''),
-                          supportEmail: getSetting('general', 'contact_email', 'support@bykavy.bond'),
+                          supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
                         });
                         if (!ok) toast.error('Allow popups to print invoice');
                       }}

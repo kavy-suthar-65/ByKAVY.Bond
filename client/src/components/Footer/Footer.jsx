@@ -4,12 +4,12 @@ import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../Toast/Toast';
 import { api } from '../../utils/api';
 import siteLogoWhite from '../../Assets/logo-white.png';
-import featShippingImg from '../../Assets/features/feature-shipping.jpg';
-import featReturnsImg from '../../Assets/features/feature-returns.jpg';
-import featPaymentsImg from '../../Assets/features/feature-payments.jpg';
-import featTrackingImg from '../../Assets/features/feature-tracking.jpg';
-import featQualityImg from '../../Assets/features/feature-quality.jpg';
-import featSupportImg from '../../Assets/features/feature-support.jpg';
+import iconShipping from '../../Assets/features/icon-shipping.png';
+import iconReturns from '../../Assets/features/icon-returns.png';
+import iconPayments from '../../Assets/features/icon-payments.png';
+import iconTracking from '../../Assets/features/icon-tracking.png';
+import iconQuality from '../../Assets/features/icon-quality.png';
+import iconSupport from '../../Assets/features/icon-support.png';
 import './Footer.css';
 
 export default function Footer() {
@@ -17,10 +17,15 @@ export default function Footer() {
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('idle');
+  const [activeFeature, setActiveFeature] = useState(null);
+
+  const toggleFeature = (key) => {
+    setActiveFeature((prev) => (prev === key ? null : key));
+  };
 
   const freeShippingThreshold = Number(getSetting('shipping', 'free_shipping_threshold', '1999')).toLocaleString('en-IN');
-  const contactPhone = getSetting('general', 'contact_phone', '+91 98765 43210');
-  const contactEmail = getSetting('general', 'contact_email', 'support@bykavy.bond');
+  const contactPhone = getSetting('general', 'contact_phone', '+229 0129892228');
+  const contactEmail = getSetting('general', 'contact_email', 'kavy6565@gmail.com');
   const storeAddress = getSetting('general', 'address', 'Surat, Gujarat — 395006');
   const instaUrl = getSetting('social', 'instagram_url', 'https://instagram.com/bykavy');
   const fbUrl = getSetting('social', 'facebook_url', 'https://facebook.com/bykavy');
@@ -117,61 +122,13 @@ export default function Footer() {
 
         <div className="footer-trust__grid">
 
-          {/* 1. Free & Fast Pan-India Shipping */}
-          <article className="footer-trust__card footer-trust__card--shipping">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featShippingImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--shipping" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">PAN-INDIA DELIVERY</span>
-              <span className="footer-trust__num">01</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--shipping" viewBox="0 0 110 86" width="96" height="76">
-                <defs>
-                  <linearGradient id="ft-ship-box" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#fb923c" />
-                    <stop offset="100%" stopColor="#ea580c" />
-                  </linearGradient>
-                  <linearGradient id="ft-ship-cab" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#38bdf8" />
-                    <stop offset="100%" stopColor="#0284c7" />
-                  </linearGradient>
-                </defs>
-                {/* Animated dashed road */}
-                <line x1="6" y1="74" x2="104" y2="74" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
-                <line className="ship-road-dash" x1="10" y1="74" x2="100" y2="74" stroke="#f97316" strokeWidth="2.5" strokeDasharray="8 10" strokeLinecap="round" />
-                {/* Speed wind streaks */}
-                <line className="ship-streak ship-streak--1" x1="4" y1="28" x2="18" y2="28" stroke="#fb923c" strokeWidth="2.5" strokeLinecap="round" />
-                <line className="ship-streak ship-streak--2" x1="0" y1="38" x2="15" y2="38" stroke="#fdba74" strokeWidth="2" strokeLinecap="round" />
-                <line className="ship-streak ship-streak--3" x1="6" y1="48" x2="18" y2="48" stroke="#fb923c" strokeWidth="2" strokeLinecap="round" />
-                {/* Truck chassis */}
-                <g className="ship-truck-body">
-                  <rect x="20" y="20" width="48" height="38" rx="6" fill="url(#ft-ship-box)" />
-                  <rect x="23" y="23" width="42" height="8" rx="3" fill="rgba(255,255,255,0.22)" />
-                  <rect x="29" y="36" width="30" height="13" rx="3.5" fill="rgba(15,23,42,0.28)" />
-                  <text x="44" y="46" textAnchor="middle" fontFamily="sans-serif" fontSize="8.5" fontWeight="900" fill="#ffffff" letterSpacing="0.08em">FREE</text>
-                  <path d="M68 29 H86 C91 29 95 33 96 38 L98 52 C98 55 96 58 92 58 H68 Z" fill="url(#ft-ship-cab)" />
-                  <path d="M72 33 H84 C87 33 89 35 90 38 L91 44 H72 Z" fill="#e0f2fe" />
-                  <rect x="92" y="47" width="6" height="4.5" rx="1.5" fill="#fde047" />
-                  <rect x="18" y="56" width="81" height="4" rx="2" fill="#334155" />
-                </g>
-                {/* Spinning wheels */}
-                <g className="ship-wheel ship-wheel--rear">
-                  <circle cx="36" cy="63" r="9.5" fill="#0f172a" />
-                  <circle cx="36" cy="63" r="5" fill="#94a3b8" />
-                  <line x1="36" y1="58" x2="36" y2="68" stroke="#0f172a" strokeWidth="1.6" />
-                  <line x1="31" y1="63" x2="41" y2="63" stroke="#0f172a" strokeWidth="1.6" />
-                </g>
-                <g className="ship-wheel ship-wheel--front">
-                  <circle cx="82" cy="63" r="9.5" fill="#0f172a" />
-                  <circle cx="82" cy="63" r="5" fill="#94a3b8" />
-                  <line x1="82" y1="58" x2="82" y2="68" stroke="#0f172a" strokeWidth="1.6" />
-                  <line x1="77" y1="63" x2="87" y2="63" stroke="#0f172a" strokeWidth="1.6" />
-                </g>
-              </svg>
+          {/* 1. Free Express Shipping */}
+          <article
+            className={`footer-trust__card footer-trust__card--shipping${activeFeature === 'shipping' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('shipping')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconShipping} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Free Express Shipping</h4>
             <p className="footer-trust__item-desc">
@@ -179,44 +136,13 @@ export default function Footer() {
             </p>
           </article>
 
-          {/* 2. 7-Day Easy Returns & Size Exchange */}
-          <article className="footer-trust__card footer-trust__card--returns">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featReturnsImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--returns" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">7-DAY WINDOW</span>
-              <span className="footer-trust__num">02</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--returns" viewBox="0 0 90 90" width="84" height="84">
-                <defs>
-                  <linearGradient id="ft-ret-ring" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#4ade80" />
-                    <stop offset="100%" stopColor="#16a34a" />
-                  </linearGradient>
-                  <linearGradient id="ft-ret-box" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fef3c7" />
-                    <stop offset="100%" stopColor="#f59e0b" />
-                  </linearGradient>
-                </defs>
-                {/* Rotating return arrows */}
-                <g className="returns-orbit">
-                  <path d="M45 11 A34 34 0 0 1 77 35" fill="none" stroke="url(#ft-ret-ring)" strokeWidth="6" strokeLinecap="round" />
-                  <polygon points="78,24 81,39 67,35" fill="#16a34a" />
-                  <path d="M45 79 A34 34 0 0 1 13 55" fill="none" stroke="url(#ft-ret-ring)" strokeWidth="6" strokeLinecap="round" />
-                  <polygon points="12,66 9,51 23,55" fill="#22c55e" />
-                </g>
-                {/* Center parcel */}
-                <g className="returns-box">
-                  <rect x="29" y="30" width="32" height="30" rx="6" fill="url(#ft-ret-box)" stroke="#d97706" strokeWidth="1.5" />
-                  <path d="M29 39 H61" stroke="#b45309" strokeWidth="2" />
-                  <rect x="41" y="30" width="8" height="12" rx="1.5" fill="#ffffff" opacity="0.7" />
-                  <text x="45" y="54" textAnchor="middle" fontFamily="sans-serif" fontSize="9.5" fontWeight="900" fill="#78350f">7D</text>
-                </g>
-              </svg>
+          {/* 2. 7-Day Easy Returns */}
+          <article
+            className={`footer-trust__card footer-trust__card--returns${activeFeature === 'returns' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('returns')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconReturns} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">7-Day Easy Returns</h4>
             <p className="footer-trust__item-desc">
@@ -224,47 +150,13 @@ export default function Footer() {
             </p>
           </article>
 
-          {/* 3. Secure Payments & COD */}
-          <article className="footer-trust__card footer-trust__card--payments">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featPaymentsImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--payments" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">UPI • CARDS • COD</span>
-              <span className="footer-trust__num">03</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--payments" viewBox="0 0 90 90" width="84" height="84">
-                <defs>
-                  <linearGradient id="ft-pay-shield" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#60a5fa" />
-                    <stop offset="100%" stopColor="#1d4ed8" />
-                  </linearGradient>
-                  <linearGradient id="ft-pay-gold" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fde047" />
-                    <stop offset="100%" stopColor="#d97706" />
-                  </linearGradient>
-                  <clipPath id="ft-pay-clip">
-                    <path d="M45 14 L71 25 V47 C71 63 59 74 45 80 C31 74 19 63 19 47 V25 Z" />
-                  </clipPath>
-                </defs>
-                {/* Outer shield */}
-                <path d="M45 8 L77 21 V47 C77 67 62 79 45 86 C28 79 13 67 13 47 V21 Z" fill="url(#ft-pay-gold)" />
-                {/* Inner blue shield */}
-                <path d="M45 14 L71 25 V47 C71 63 59 74 45 80 C31 74 19 63 19 47 V25 Z" fill="url(#ft-pay-shield)" />
-                {/* Animated security scanner beam */}
-                <g clipPath="url(#ft-pay-clip)">
-                  <rect className="pay-scan-beam" x="15" y="14" width="60" height="10" fill="rgba(255,255,255,0.32)" />
-                </g>
-                {/* Checkmark */}
-                <polyline className="pay-check" points="32,48 41,57 59,37" fill="none" stroke="#ffffff" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
-                {/* Verified pulse badge */}
-                <circle className="pay-badge-halo" cx="70" cy="20" r="11" fill="#22c55e" opacity="0.35" />
-                <circle cx="70" cy="20" r="9.5" fill="#16a34a" stroke="#ffffff" strokeWidth="2" />
-                <polyline points="65.5,20 68.5,23 74.5,17" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+          {/* 3. 100% Secure Payments */}
+          <article
+            className={`footer-trust__card footer-trust__card--payments${activeFeature === 'payments' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('payments')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconPayments} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">100% Secure Payments</h4>
             <p className="footer-trust__item-desc">
@@ -273,45 +165,12 @@ export default function Footer() {
           </article>
 
           {/* 4. Live Order Tracking */}
-          <article className="footer-trust__card footer-trust__card--tracking">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featTrackingImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--tracking" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">LIVE AWB UPDATES</span>
-              <span className="footer-trust__num">04</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--tracking" viewBox="0 0 90 90" width="84" height="84">
-                <defs>
-                  <linearGradient id="ft-trk-card" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#f1f5f9" />
-                    <stop offset="100%" stopColor="#e2e8f0" />
-                  </linearGradient>
-                  <linearGradient id="ft-trk-pin" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a855f7" />
-                    <stop offset="100%" stopColor="#6d28d9" />
-                  </linearGradient>
-                </defs>
-                {/* Map base */}
-                <rect x="12" y="18" width="66" height="54" rx="12" fill="url(#ft-trk-card)" stroke="#cbd5e1" strokeWidth="1.5" />
-                {/* Animated route line */}
-                <path d="M24 58 C34 58 34 34 48 38 C56 40 58 50 65 44" fill="none" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
-                <path className="trk-route-flow" d="M24 58 C34 58 34 34 48 38 C56 40 58 50 65 44" fill="none" stroke="#7c3aed" strokeWidth="4" strokeDasharray="6 7" strokeLinecap="round" />
-                {/* Origin dot */}
-                <circle cx="24" cy="58" r="5" fill="#0f172a" />
-                <circle cx="24" cy="58" r="2" fill="#ffffff" />
-                {/* Radar pulse rings */}
-                <circle className="trk-radar-ring trk-radar-ring--1" cx="65" cy="43" r="8" fill="none" stroke="#8b5cf6" strokeWidth="2" />
-                <circle className="trk-radar-ring trk-radar-ring--2" cx="65" cy="43" r="8" fill="none" stroke="#a855f7" strokeWidth="1.5" />
-                {/* Floating GPS pin */}
-                <g className="trk-pin-float">
-                  <path d="M65 13 C57.5 13 52 18.8 52 26 C52 35 65 46 65 46 C65 46 78 35 78 26 C78 18.8 72.5 13 65 13 Z" fill="url(#ft-trk-pin)" />
-                  <circle cx="65" cy="25.5" r="4.8" fill="#ffffff" />
-                </g>
-              </svg>
+          <article
+            className={`footer-trust__card footer-trust__card--tracking${activeFeature === 'tracking' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('tracking')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconTracking} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Live Order Tracking</h4>
             <p className="footer-trust__item-desc">
@@ -319,44 +178,13 @@ export default function Footer() {
             </p>
           </article>
 
-          {/* 5. Handpicked Quality & Fabrics */}
-          <article className="footer-trust__card footer-trust__card--quality">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featQualityImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--quality" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">CURATED CRAFT</span>
-              <span className="footer-trust__num">05</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--quality" viewBox="0 0 90 90" width="84" height="84">
-                <defs>
-                  <linearGradient id="ft-qlt-gem" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#fda4af" />
-                    <stop offset="50%" stopColor="#f43f5e" />
-                    <stop offset="100%" stopColor="#be123c" />
-                  </linearGradient>
-                  <linearGradient id="ft-qlt-top" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ffe4e6" />
-                    <stop offset="100%" stopColor="#fb7185" />
-                  </linearGradient>
-                </defs>
-                {/* Faceted Diamond Badge */}
-                <g className="qlt-gem-body">
-                  <polygon points="27,24 63,24 76,41 45,74 14,41" fill="url(#ft-qlt-gem)" />
-                  <polygon points="27,24 63,24 55,41 35,41" fill="url(#ft-qlt-top)" />
-                  <polygon points="27,24 35,41 14,41" fill="#fb7185" />
-                  <polygon points="63,24 76,41 55,41" fill="#e11d48" />
-                  <polygon points="35,41 55,41 45,74" fill="rgba(255,255,255,0.2)" />
-                  <line x1="14" y1="41" x2="76" y2="41" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
-                </g>
-                {/* Twinkling sparkles */}
-                <path className="qlt-star qlt-star--1" d="M74 12 L76 17 L81 19 L76 21 L74 26 L72 21 L67 19 L72 17 Z" fill="#f43f5e" />
-                <path className="qlt-star qlt-star--2" d="M16 14 L17.5 18 L21.5 19.5 L17.5 21 L16 25 L14.5 21 L10.5 19.5 L14.5 18 Z" fill="#fbbf24" />
-                <path className="qlt-star qlt-star--3" d="M75 62 L76.5 65.5 L80 67 L76.5 68.5 L75 72 L73.5 68.5 L70 67 L73.5 65.5 Z" fill="#fb7185" />
-              </svg>
+          {/* 5. Handpicked Quality */}
+          <article
+            className={`footer-trust__card footer-trust__card--quality${activeFeature === 'quality' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('quality')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconQuality} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Handpicked Quality</h4>
             <p className="footer-trust__item-desc">
@@ -364,51 +192,13 @@ export default function Footer() {
             </p>
           </article>
 
-          {/* 6. 24/7 WhatsApp & Styling Support */}
-          <article className="footer-trust__card footer-trust__card--support">
-            <div className="footer-trust__bg" aria-hidden="true">
-              <img src={featSupportImg} alt="" className="footer-trust__bg-img footer-trust__bg-img--support" loading="lazy" decoding="async" />
-              <div className="footer-trust__scrim" />
-            </div>
-            <div className="footer-trust__card-top">
-              <span className="footer-trust__tag">WHATSAPP &amp; CHAT</span>
-              <span className="footer-trust__num">06</span>
-            </div>
-            <div className="trust-icon-stage" aria-hidden="true">
-              <div className="trust-icon-orb" />
-              <svg className="feat-svg feat-svg--support" viewBox="0 0 90 90" width="84" height="84">
-                <defs>
-                  <linearGradient id="ft-sup-arc" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#2dd4bf" />
-                    <stop offset="100%" stopColor="#0f766e" />
-                  </linearGradient>
-                  <linearGradient id="ft-sup-bubble" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#14b8a6" />
-                    <stop offset="100%" stopColor="#0d9488" />
-                  </linearGradient>
-                </defs>
-                {/* Gentle swaying headset */}
-                <g className="sup-headset">
-                  <path d="M18 46 C18 26 30 14 45 14 C60 14 72 26 72 46" fill="none" stroke="url(#ft-sup-arc)" strokeWidth="6.5" strokeLinecap="round" />
-                  <rect x="11" y="42" width="13" height="22" rx="6.5" fill="#0f766e" />
-                  <rect x="14" y="46" width="7" height="14" rx="3.5" fill="#99f6e4" />
-                  <rect x="66" y="42" width="13" height="22" rx="6.5" fill="#0f766e" />
-                  <rect x="69" y="46" width="7" height="14" rx="3.5" fill="#99f6e4" />
-                  <path d="M24 62 Q25 74 44 74" fill="none" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" />
-                  <rect x="41" y="70" width="11" height="7" rx="3.5" fill="#0f172a" />
-                </g>
-                {/* Live chat bubble with typing dots */}
-                <g className="sup-bubble">
-                  <rect x="29" y="34" width="32" height="22" rx="10" fill="url(#ft-sup-bubble)" stroke="#ffffff" strokeWidth="2" />
-                  <polygon points="36,54 32,61 42,55" fill="#0d9488" />
-                  <circle className="sup-dot sup-dot--1" cx="38" cy="45" r="2.2" fill="#ffffff" />
-                  <circle className="sup-dot sup-dot--2" cx="45" cy="45" r="2.2" fill="#ffffff" />
-                  <circle className="sup-dot sup-dot--3" cx="52" cy="45" r="2.2" fill="#ffffff" />
-                </g>
-                {/* Live online indicator */}
-                <circle className="sup-online-ring" cx="72" cy="20" r="8" fill="#22c55e" opacity="0.35" />
-                <circle cx="72" cy="20" r="5" fill="#22c55e" stroke="#ffffff" strokeWidth="2" />
-              </svg>
+          {/* 6. 24/7 Instant Support */}
+          <article
+            className={`footer-trust__card footer-trust__card--support${activeFeature === 'support' ? ' is-active' : ''}`}
+            onClick={() => toggleFeature('support')}
+          >
+            <div className="trust-icon-badge" aria-hidden="true">
+              <img src={iconSupport} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">24/7 Instant Support</h4>
             <p className="footer-trust__item-desc">

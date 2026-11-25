@@ -232,8 +232,8 @@ export async function seedDatabase() {
     const defaultSettings = [
       { key: 'site_name', value: 'KavyStore', group_name: 'general' },
       { key: 'site_subtitle', value: 'Premium Clothing', group_name: 'general' },
-      { key: 'contact_email', value: 'support@bykavy.bond', group_name: 'general' },
-      { key: 'contact_phone', value: '+1 555 000 0000', group_name: 'general' },
+      { key: 'contact_email', value: 'kavy6565@gmail.com', group_name: 'general' },
+      { key: 'contact_phone', value: '+229 0129892228', group_name: 'general' },
       { key: 'address', value: '123 Main St, City, Country', group_name: 'general' },
       { key: 'currency', value: 'INR', group_name: 'general' },
       { key: 'currency_symbol', value: '₹', group_name: 'general' },

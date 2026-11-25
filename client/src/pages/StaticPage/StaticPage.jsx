@@ -97,7 +97,7 @@ export default function StaticPage({ forcedSlug }) {
 
   const rawWhatsapp = getSetting('general', 'whatsapp_number', '919876543210').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${rawWhatsapp || '919876543210'}`;
-  const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'support@bykavy.bond');
+  const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'kavy6565@gmail.com');
 
   useEffect(() => {
     async function loadPage() {

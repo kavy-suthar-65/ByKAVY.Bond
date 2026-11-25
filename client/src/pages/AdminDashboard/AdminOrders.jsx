@@ -168,7 +168,7 @@ export default function AdminOrders() {
   const handlePrintUltraInvoice = (ord) => {
     const ok = printOrderInvoice(ord, {
       gstNumber: getSetting('general', 'gst_number', ''),
-      supportEmail: getSetting('general', 'contact_email', 'support@bykavy.bond'),
+      supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
     });
     if (!ok) {
       toast.error('Please allow popups to print invoices');
