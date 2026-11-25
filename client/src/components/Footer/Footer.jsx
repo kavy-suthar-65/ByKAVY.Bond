@@ -128,7 +128,7 @@ export default function Footer() {
             onClick={() => toggleFeature('shipping')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconShipping} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconShipping} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Free Express Shipping</h4>
             <p className="footer-trust__item-desc">
@@ -142,7 +142,7 @@ export default function Footer() {
             onClick={() => toggleFeature('returns')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconReturns} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconReturns} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">7-Day Easy Returns</h4>
             <p className="footer-trust__item-desc">
@@ -156,7 +156,7 @@ export default function Footer() {
             onClick={() => toggleFeature('payments')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconPayments} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconPayments} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">100% Secure Payments</h4>
             <p className="footer-trust__item-desc">
@@ -170,7 +170,7 @@ export default function Footer() {
             onClick={() => toggleFeature('tracking')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconTracking} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconTracking} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Live Order Tracking</h4>
             <p className="footer-trust__item-desc">
@@ -184,7 +184,7 @@ export default function Footer() {
             onClick={() => toggleFeature('quality')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconQuality} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconQuality} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">Handpicked Quality</h4>
             <p className="footer-trust__item-desc">
@@ -198,7 +198,7 @@ export default function Footer() {
             onClick={() => toggleFeature('support')}
           >
             <div className="trust-icon-badge" aria-hidden="true">
-              <img src={iconSupport} alt="" className="trust-icon-img" loading="lazy" decoding="async" />
+              <img src={iconSupport} alt="" className="footer-trust__icon-img" loading="lazy" decoding="async" />
             </div>
             <h4 className="footer-trust__item-title">24/7 Instant Support</h4>
             <p className="footer-trust__item-desc">
